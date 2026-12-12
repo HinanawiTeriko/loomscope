@@ -28,6 +28,7 @@
     <section id="workspace" aria-label="项目结构图">
       <canvas id="graph" aria-label="文件关系图"></canvas>
       <div id="tools" class="surface">
+        <button id="reopen" title="展开详情" data-icon="panel" hidden></button>
         <button id="pause" title="暂停布局" data-icon="pause"></button>
         <button id="reset" title="重新布局" data-icon="reset"></button>
         <button id="fit" title="适配画布" data-icon="fit"></button>
@@ -40,6 +41,10 @@
       <div id="legend"></div>
       <div id="notice" role="status" hidden></div>
     </section>
+    <aside id="inspector" hidden aria-label="节点详情">
+      <div class="panel-head"><span data-icon="panel">节点详情</span><button id="dismiss" title="收起详情" data-icon="close"></button></div>
+      <div id="details"></div>
+    </aside>
   </main>
   <footer>
     <span data-icon="shield" title="文件只在当前浏览器内分析">本地分析</span>
@@ -48,6 +53,10 @@
     <div class="spacer"></div>
     <span id="hint">箭头由引用方指向依赖项</span>
   </footer>
+  <dialog id="preview">
+    <div class="panel-head"><span id="filename"></span><button id="closeCode" title="关闭源码" data-icon="close"></button></div>
+    <pre id="source"></pre>
+  </dialog>
   <script type="module" src="app.js"></script>
 </body>
 </html>

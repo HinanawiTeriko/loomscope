@@ -1,3 +1,4 @@
+import { Inspector } from "./details.js"
 import { profiles } from "./examples.js"
 import { $, decorate } from "./icons.js"
 import { GraphView } from "./graph.js"
@@ -5,6 +6,7 @@ import { folder, readSources, indexSources } from "./project.js"
 
 decorate(document)
 const view = new GraphView()
+const inspector = new Inspector(view)
 let controller, imported
 for (const [id, def] of Object.entries(profiles)) {
   $("profile").add(new Option(def.name, id))
@@ -42,12 +44,14 @@ async function load(profile, local) {
   $("counts").textContent = "正在分析…"
   $("skipped").textContent = ""
   view.load({ nodes: [], edges: [] })
+  inspector.set({ nodes: [] }, {}, profile)
   notice("正在分析 " + $("name").textContent + " …")
   try {
     const { sources, skipped } = await readSources(local ? imported : null, profile, signal)
     const data = await indexSources(profile, sources, signal)
     if (signal.aborted) return
     view.load(data)
+    inspector.set(data, sources, profile)
     $("counts").textContent = data.nodes.length + " 个节点 · " + data.edges.length + " 条关系"
     $("skipped").textContent = skipped ? "已跳过 " + skipped + " 个文件" : ""
     $("skipped").title = "最多 600 个文件，单个 512 KiB，总计 12 MiB，跳过二进制和不可读文件"
