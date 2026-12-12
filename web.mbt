@@ -117,7 +117,7 @@ pub fn analyze_web(files : Map[String, String]) -> Graph {
       _ => ("module", "JavaScript")
     }
     let group = if name.has_prefix("main.") ||
-      name.has_prefix("app.") ||
+      name.to_lower().has_prefix("app.") ||
       path == "index." + ext {
       "entry"
     } else if name.contains(".test.") || name.contains(".spec.") {
