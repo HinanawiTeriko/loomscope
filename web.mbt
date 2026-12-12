@@ -116,7 +116,9 @@ pub fn analyze_web(files : Map[String, String]) -> Graph {
       "ts" | "mts" | "cts" => ("module", "TypeScript")
       _ => ("module", "JavaScript")
     }
-    let group = if name.has_prefix("main.") ||
+    let group = if kind == "style" {
+      kind
+    } else if name.has_prefix("main.") ||
       name.to_lower().has_prefix("app.") ||
       path == "index." + ext {
       "entry"

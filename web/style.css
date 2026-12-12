@@ -1,0 +1,59 @@
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",sans-serif;color:#222637;--accent:#6048dc;--line:#e4e6ee;--muted:#72798e;--soft:#f4f5fa;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+button,select,input{font:inherit;color:inherit}
+button,.choice{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;border:0;border-radius:8px;white-space:nowrap}
+button{padding:0 9px;min-height:32px}
+button:hover,.choice:hover{background:var(--soft);color:var(--accent)}
+button:focus-visible,.choice:focus-within{outline:2px solid #9081fd;outline-offset:2px}
+[hidden]{display:none!important}
+.icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;flex:none;display:block}
+header,footer,.brand,footer span{display:flex;align-items:center;gap:12px}
+header{height:70px;padding:0 24px;border-bottom:1px solid var(--line);z-index:5;background:white}
+.brand{font-size:21px;font-weight:720;letter-spacing:-.8px;gap:9px;font-family:Inter,system-ui,sans-serif}
+.divider{height:24px;width:1px;background:var(--line);margin-left:10px}
+.spacer{flex:1}
+.choice{position:relative;height:38px;padding:0 12px;gap:9px;font-weight:500}
+.choice select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.choice i .icon{width:15px;color:var(--muted)}
+.project>.icon{color:#767c91}
+#name{font-size:15px;max-width:22vw;overflow:hidden;text-overflow:ellipsis}
+#sample{font-size:11px;color:#6e56cc;background:#f0edff;padding:2px 7px;border-radius:5px}
+.profile{border:1px solid #dfe2ea;font-size:13px;box-shadow:0 1px 2px #17194608}
+#tag{border-radius:4px;background:#377dc6;color:white;font:bold 11px/19px system-ui;text-align:center;width:19px}
+.primary{background:var(--accent);color:white;padding:0 16px;height:39px;font-size:14px;font-weight:550;box-shadow:0 2px 4px #41259f24}
+.primary:hover{background:#5037c5;color:white}
+.primary .icon{width:16px}
+main{display:flex;min-height:0;flex:1}
+#workspace{position:relative;flex:1;min-width:0;overflow:hidden;background-color:#fafbfe;background-image:radial-gradient(#dfe3ed .85px,transparent .95px);background-size:20px 20px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.surface{display:flex;align-items:center;position:absolute;gap:2px;background:white;border:1px solid #e0e3ed;border-radius:11px;padding:4px;color:#535c70;box-shadow:0 2px 5px #18265306,0 4px 14px #22294e06}
+.surface button{padding:0;width:33px}
+#tools{right:20px;top:20px}
+#zoom{bottom:20px;right:20px}
+#percent{width:50px;font-size:13px;font-variant-numeric:tabular-nums}
+#legend{position:absolute;bottom:22px;left:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;max-width:calc(100% - 190px);font-size:12px;color:#4f5971;background:#fafbfedb;padding:7px 2px;border-radius:8px}
+#legend span{display:flex;align-items:center;gap:7px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;background:var(--color)}
+#notice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;background:white;border:1px solid var(--line);color:#4c5368;padding:20px 28px;border-radius:14px;box-shadow:0 6px 22px #26345a0a;width:max-content;max-width:90%;line-height:1.9}
+footer{height:35px;padding:0 22px;gap:18px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+footer span{gap:6px;white-space:nowrap}
+footer .icon{width:15px;color:#159978}
+#counts{padding-left:17px;border-left:1px solid var(--line)}
+#skipped{color:#b07002}
+@media(max-width:760px){
+ header{height:auto;gap:8px;flex-wrap:wrap;padding:10px 12px}
+ .brand{font-size:18px}.brand img{width:28px;height:28px}
+ .divider,#hint{display:none}
+ .project{margin-left:auto;padding:0 4px}
+ #name{max-width:30vw}
+ header .spacer{display:none}
+ .profile{width:calc(100% - 128px);justify-content:space-between;padding:0 8px;gap:4px;font-size:12px}
+ #typeName{overflow:hidden;text-overflow:ellipsis}
+ .primary{width:120px;padding:0}
+ #tools{right:10px;top:12px}
+ #zoom{right:10px;bottom:12px}
+ #legend{left:12px;bottom:10px;gap:5px 10px;max-width:calc(100% - 165px)}
+ footer{padding:0 10px;gap:8px;font-size:11px}
+ #counts{padding-left:8px}
+}

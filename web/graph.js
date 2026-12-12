@@ -1,0 +1,186 @@
+import { layout, tick } from "./engine.js"
+import { $, icon, el } from "./icons.js"
+
+export const kinds = {
+  entry: ["入口", "#7254e8"], component: ["组件", "#19ac98"],
+  module: ["模块", "#4888ee"], style: ["样式", "#f2a439"], test: ["测试", "#e16c99"],
+  package: ["包", "#16a793"], scene: ["场景", "#4485ef"],
+  script: ["脚本", "#15a990"], resource: ["资源", "#ef9c39"],
+}
+
+export class GraphView {
+  constructor() {
+    this.canvas = $("graph")
+    this.ctx = this.canvas.getContext("2d")
+    this.nodes = []
+    this.edges = []
+    this.scale = 1
+    this.selected = -1
+    this.hover = -1
+    this.paused = false
+    this.heat = 0
+    new ResizeObserver(() => this.resize()).observe(this.canvas)
+    $("fit").onclick = () => this.fit()
+    $("reset").onclick = () => this.start()
+    $("pause").onclick = () => this.pause(!this.paused)
+    $("more").onclick = () => this.zoom(1.25)
+    $("less").onclick = () => this.zoom(0.8)
+    $("percent").onclick = () => this.zoom(1 / this.scale)
+  }
+
+  load({ nodes, edges }) {
+    this.nodes = nodes.map((n, id) => ({
+      ...n, id, links: new Set(), color: kinds[n.kind][1],
+      x: 0, y: 0, pinned: false,
+    }))
+    this.edges = edges
+    for (const e of edges) {
+      this.nodes[e.source].links.add(e.target)
+      this.nodes[e.target].links.add(e.source)
+    }
+    for (const n of this.nodes) n.r = 9 + Math.min(11, n.links.size * 1.75)
+    this.selected = nodes.length ? this.nodes.reduce((a, b) => a.links.size >= b.links.size ? a : b).id : -1
+    this.hover = -1
+    $("legend").replaceChildren()
+    for (const [key, [name, color]] of Object.entries(kinds)) {
+      if (!nodes.some(n => n.kind === key)) continue
+      const item = el("span", "", name)
+      const dot = el("i", "dot")
+      dot.style.setProperty("--color", color)
+      item.prepend(dot)
+      $("legend").append(item)
+    }
+    this.start()
+  }
+
+  resize() {
+    this.w = this.canvas.clientWidth
+    this.h = this.canvas.clientHeight
+    this.dpr = window.devicePixelRatio || 1
+    this.canvas.width = this.w * this.dpr
+    this.canvas.height = this.h * this.dpr
+    this.fit()
+  }
+
+  pause(value) {
+    this.paused = value
+    $("pause").replaceChildren(icon(value ? "play" : "pause"))
+    $("pause").title = value ? "继续布局" : "暂停布局"
+    if (!value) this.run()
+  }
+
+  start() {
+    cancelAnimationFrame(this.frame)
+    for (const n of this.nodes) n.pinned = false
+    this.sim = layout(this.nodes.length, JSON.stringify(this.edges.map(e => [e.source, e.target])))
+    this.heat = 1
+    this.step(this.nodes.length > 200 ? 10 : 110)
+    this.fit()
+    this.autoFit = true
+    this.pause(matchMedia("(prefers-reduced-motion: reduce)").matches)
+  }
+
+  step(steps) {
+    const xy = tick(this.sim, steps, this.heat)
+    for (const n of this.nodes) {
+      n.x = xy[n.id * 2]
+      n.y = xy[n.id * 2 + 1]
+    }
+  }
+
+  run() {
+    cancelAnimationFrame(this.frame)
+    if (this.paused || this.heat < 0.012 || !this.nodes.length) return
+    this.frame = requestAnimationFrame(() => {
+      this.step(this.nodes.length > 200 ? 1 : 2)
+      this.heat *= 0.976
+      if (this.autoFit) this.fit()
+      else this.draw()
+      this.run()
+    })
+  }
+
+  fit() {
+    if (!this.w) return
+    const xs = this.nodes.map(n => n.x), ys = this.nodes.map(n => n.y)
+    if (xs.length) {
+      const x0 = Math.min(...xs), x1 = Math.max(...xs)
+      const y0 = Math.min(...ys), y1 = Math.max(...ys)
+      this.scale = Math.max(0.05, Math.min(1.6, (this.w - 40) / (x1 - x0 + 142), (this.h - 142) / (y1 - y0 + 88)))
+      this.ox = this.w / 2 - (x1 + x0) * this.scale / 2
+      this.oy = this.h / 2 - (y1 + y0) * this.scale / 2 - 6
+    }
+    this.draw()
+  }
+
+  zoom(factor, x = this.w / 2, y = this.h / 2) {
+    this.autoFit = false
+    const k = Math.min(4, Math.max(0.04, this.scale * factor)) / this.scale
+    this.ox = x - (x - this.ox) * k
+    this.oy = y - (y - this.oy) * k
+    this.scale *= k
+    this.draw()
+  }
+
+  draw() {
+    const ctx = this.ctx
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
+    ctx.clearRect(0, 0, this.w, this.h)
+    $("percent").textContent = Math.round(this.scale * 100) + "%"
+    const active = this.hover >= 0 ? this.hover : this.selected
+    const k = this.scale
+    for (const n of this.nodes) {
+      n.sx = this.ox + n.x * k
+      n.sy = this.oy + n.y * k
+      n.radius = n.r * Math.min(1.3, k)
+    }
+    for (const e of this.edges) {
+      const a = this.nodes[e.source], b = this.nodes[e.target]
+      const lit = a.id === active || b.id === active
+      ctx.strokeStyle = ctx.fillStyle = lit ? "#9582f1" : "#bdc7da"
+      ctx.lineWidth = lit ? 1.8 : 1.25
+      const dx = b.sx - a.sx, dy = b.sy - a.sy
+      const d = Math.hypot(dx, dy)
+      if (d < a.radius + b.radius) continue
+      const ux = dx / d, uy = dy / d
+      const x = b.sx - ux * (b.radius + 4), y = b.sy - uy * (b.radius + 4)
+      ctx.beginPath()
+      ctx.moveTo(a.sx, a.sy)
+      ctx.lineTo(x, y)
+      ctx.stroke()
+      if (d < 38) continue
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.lineTo(x - 7 * ux + 3.5 * uy, y - 7 * uy - 3.5 * ux)
+      ctx.lineTo(x - 7 * ux - 3.5 * uy, y - 7 * uy + 3.5 * ux)
+      ctx.fill()
+    }
+    ctx.textAlign = "center"
+    ctx.lineJoin = "round"
+    for (const n of this.nodes) {
+      const { sx: x, sy: y, radius: r, color } = n
+      const selected = n.id === this.selected
+      function circle(size, fill, stroke, width = 1) {
+        ctx.beginPath()
+        ctx.arc(x, y, size, 0, Math.PI * 2)
+        ctx.fillStyle = fill
+        ctx.fill()
+        ctx.strokeStyle = stroke
+        ctx.lineWidth = width
+        ctx.stroke()
+      }
+      if (n.id === active || selected) circle(r + 7, color + "24", color + "a0", 1.6)
+      circle(r, color, "white", Math.min(2.4, r / 3))
+      if (k < 0.42 && n.id !== active && !selected) continue
+      const size = Math.max(11, Math.min(14, k * 14))
+      ctx.font = (selected ? "700 " : "550 ") + size + "px system-ui,sans-serif"
+      const label = n.label.length > 25 ? n.label.slice(0, 15) + "…" + n.label.slice(-8) : n.label
+      const base = y + r + size + (selected ? 8 : 4)
+      ctx.strokeStyle = "#fafbfe"
+      ctx.lineWidth = 5
+      ctx.strokeText(label, x, base)
+      ctx.fillStyle = selected ? "#583bd3" : "#374159"
+      ctx.fillText(label, x, base)
+    }
+  }
+}

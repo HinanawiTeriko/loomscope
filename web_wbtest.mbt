@@ -10,6 +10,7 @@ test "Web resolves aliases, extensionless modules, dynamic imports, and re-expor
   let main = g.nodes[g.index["src/main.ts"]]
   assert_eq(main.external, ["react"])
   assert_eq(main.kind, "entry")
+  assert_eq(g.nodes[g.index["src/main.css"]].kind, "style")
   assert_eq(main.symbols[0].name, "Z")
   assert_eq(g.edges.length(), 4)
   assert_eq(g.edges[2].kind, "动态导入")

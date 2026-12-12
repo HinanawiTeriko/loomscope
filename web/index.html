@@ -1,12 +1,53 @@
 <!doctype html>
 <html lang="zh-CN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Loomscope</title>
-<h1>Loomscope</h1>
-<output></output>
-<script type="module">
-  import { version } from "./engine.js"
-  document.querySelector("output").textContent = version()
-</script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+  <title>Loomscope · 项目结构图</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="logo.svg" alt="" width="35" height="35">Loomscope</div>
+    <span class="divider"></span>
+    <div class="choice project" data-icon="folder">
+      <b id="name">paperplane</b><span id="sample">示例</span><i data-icon="down"></i>
+      <select id="project" aria-label="切换项目"></select>
+    </div>
+    <div class="spacer"></div>
+    <div class="choice profile">
+      <strong id="tag">TS</strong><span id="typeName"></span><i data-icon="down"></i>
+      <select id="profile" aria-label="项目类型"></select>
+    </div>
+    <button id="pick" data-icon="upload" class="primary">导入文件夹</button>
+    <input type="file" webkitdirectory multiple hidden id="files">
+  </header>
+  <main>
+    <section id="workspace" aria-label="项目结构图">
+      <canvas id="graph" aria-label="文件关系图"></canvas>
+      <div id="tools" class="surface">
+        <button id="pause" title="暂停布局" data-icon="pause"></button>
+        <button id="reset" title="重新布局" data-icon="reset"></button>
+        <button id="fit" title="适配画布" data-icon="fit"></button>
+      </div>
+      <div id="zoom" class="surface">
+        <button id="less" title="缩小" data-icon="minus"></button>
+        <button id="percent" title="恢复原始缩放">100%</button>
+        <button id="more" title="放大" data-icon="add"></button>
+      </div>
+      <div id="legend"></div>
+      <div id="notice" role="status" hidden></div>
+    </section>
+  </main>
+  <footer>
+    <span data-icon="shield" title="文件只在当前浏览器内分析">本地分析</span>
+    <span id="counts" aria-live="polite"></span>
+    <span id="skipped"></span>
+    <div class="spacer"></div>
+    <span id="hint">箭头由引用方指向依赖项</span>
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
 </html>
