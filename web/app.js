@@ -1,3 +1,4 @@
+import { setupSearch } from "./search.js"
 import { Inspector } from "./details.js"
 import { profiles } from "./examples.js"
 import { $, decorate } from "./icons.js"
@@ -7,6 +8,7 @@ import { folder, readSources, indexSources } from "./project.js"
 decorate(document)
 const view = new GraphView()
 const inspector = new Inspector(view)
+const clearSearch = setupSearch(view)
 let controller, imported
 for (const [id, def] of Object.entries(profiles)) {
   $("profile").add(new Option(def.name, id))
@@ -32,6 +34,7 @@ function notice(message) {
 
 async function load(profile, local) {
   controller?.abort()
+  clearSearch()
   controller = new AbortController()
   const { signal } = controller
   const config = profiles[profile]

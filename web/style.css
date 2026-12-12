@@ -105,3 +105,35 @@ dialog::backdrop{background:#17223c50;backdrop-filter:blur(2px)}
 }
 #unpin{margin-left:auto;font-size:12px;color:var(--accent)}
 #graph{cursor:grab}
+#finder{position:absolute;left:20px;top:20px;display:flex;gap:8px;align-items:center;max-width:calc(100% - 200px);z-index:2}
+#finder .search,#filter{position:relative;flex:none;height:42px}
+#finder .search{gap:9px;padding:0 12px;color:#848ca1;flex:1;min-width:0}
+.search:focus-within{border-color:#b4a9f6;box-shadow:0 0 0 2px #907eff22}
+.search input{background:none;border:none;outline:0;font-size:13px;min-width:0;width:157px;color:#292f43}
+.search input::placeholder{color:#858ca0}
+kbd{font:11px system-ui;white-space:nowrap;padding:2px 5px;border:1px solid var(--line);background:#f9fafc;border-radius:4px}
+#filter{width:42px}
+#filter.active,#filter:hover,#filter[aria-expanded=true]{background:#f2efff;color:var(--accent);border-color:#c6bdf8}
+#filters,#results{top:50px;overflow:auto;max-height:min(420px,55vh);display:block;font-size:13px}
+#filters{right:0;width:175px;padding:8px}
+#filters label{padding:6px;display:flex;align-items:center;cursor:pointer;gap:9px;border-radius:6px}
+#filters label:hover{background:#f6f7fc}
+#filters input{accent-color:var(--accent)}
+#filters small{margin-left:auto;color:var(--muted)}
+#results{left:0;width:min(330px,87vw);padding:6px}
+#results p{text-align:center;color:var(--muted)}
+.result{display:flex;width:100%;justify-content:flex-start;text-align:left;padding:8px 10px;gap:12px}
+.result div{min-width:0}
+.result small,.result strong{display:block;overflow:hidden;text-overflow:ellipsis}
+.result small{font-family:var(--mono);color:var(--muted);margin-top:4px}
+#clearFilters{top:50%;left:50%;transform:translate(-50%,-50%);padding:12px}
+@media(max-width:1000px){kbd{display:none}}
+@media(max-width:760px){
+ #finder{left:10px;top:12px;max-width:calc(100% - 182px);gap:4px}
+ #finder .search{gap:5px;padding:0 6px}
+ #finder .search input{width:100%}
+ #filter{width:36px}
+ #finder .search .icon{width:15px}
+ #tools{gap:0}
+ #tools button{width:29px}
+}

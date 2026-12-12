@@ -93,3 +93,13 @@ test("declaration links focus the source line, file links change selection", asy
   await page.getByText("Editor.tsx", {exact:true}).click()
   assert.equal(await page.textContent("#details h2"), "Editor.tsx")
 })
+
+test("search finds hidden nodes by symbol and restores the category", async () => {
+  await page.click("#filter")
+  await page.locator("#filters label").filter({ hasText: "组件" }).click()
+  await page.keyboard.press("Control+k")
+  await page.fill("#query", "NoteList")
+  await page.keyboard.press("Enter")
+  assert.equal(await page.textContent("#details h2"), "NoteList.tsx")
+  assert.equal(await page.locator("#filter.active").count(), 0)
+})

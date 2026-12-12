@@ -27,6 +27,13 @@
   <main>
     <section id="workspace" aria-label="项目结构图">
       <canvas id="graph" aria-label="文件关系图"></canvas>
+      <div id="finder">
+        <label class="surface search" data-icon="search"><input type="search" id="query" placeholder="搜索文件或符号" aria-label="搜索文件或符号" autocomplete="off"><kbd>Ctrl K</kbd></label>
+        <button id="filter" class="surface" data-icon="filter" title="筛选节点类型" aria-expanded="false"></button>
+        <div id="results" class="surface" hidden></div>
+        <div id="filters" class="surface" hidden></div>
+      </div>
+      <button id="clearFilters" class="surface" hidden>已隐藏全部类型，点击恢复</button>
       <div id="tools" class="surface">
         <button id="reopen" title="展开详情" data-icon="panel" hidden></button>
         <button id="pause" title="暂停布局" data-icon="pause"></button>

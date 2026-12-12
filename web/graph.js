@@ -12,6 +12,7 @@ export class GraphView {
   constructor() {
     this.canvas = $("graph")
     this.ctx = this.canvas.getContext("2d")
+    this.hidden = new Set()
     this.nodes = []
     this.edges = []
     this.scale = 1
@@ -52,7 +53,18 @@ export class GraphView {
       item.prepend(dot)
       $("legend").append(item)
     }
+    this.hidden.clear()
+    this.filter()
     this.start()
+  }
+
+  filter() {
+    for (const n of this.nodes) n.hidden = this.hidden.has(n.kind)
+    $("filter").classList.toggle("active", this.hidden.size > 0)
+    $("filter").disabled = !this.nodes.length
+    $("clearFilters").hidden = !this.nodes.length || this.nodes.some(n => !n.hidden)
+    $("clearFilters").onclick = () => { this.hidden.clear(); this.filter() }
+    this.fit()
   }
 
   resize() {
@@ -105,7 +117,8 @@ export class GraphView {
 
   fit() {
     if (!this.w) return
-    const xs = this.nodes.map(n => n.x), ys = this.nodes.map(n => n.y)
+    const visible = this.nodes.filter(n => !n.hidden)
+    const xs = visible.map(n => n.x), ys = visible.map(n => n.y)
     if (xs.length) {
       const x0 = Math.min(...xs), x1 = Math.max(...xs)
       const y0 = Math.min(...ys), y1 = Math.max(...ys)
@@ -129,6 +142,7 @@ export class GraphView {
     let hit = null
     let nearest = Infinity
     for (const n of this.nodes) {
+      if (n.hidden) continue
       const d = Math.hypot(n.sx - x, n.sy - y)
       if (d < nearest && d < Math.max(n.radius + 5, 11)) {
         hit = n
@@ -141,6 +155,10 @@ export class GraphView {
   navigate(id) {
     const n = this.nodes[id]
     if (!n) return
+    if (n.hidden) {
+      this.hidden.delete(n.kind)
+      this.filter()
+    }
     this.autoFit = false
     if (this.scale < 0.6) this.zoom(0.85 / this.scale)
     if (n.sx < 70 || n.sx > this.w - 70 || n.sy < 90 || n.sy > this.h - 90) {
@@ -241,6 +259,7 @@ export class GraphView {
     }
     for (const e of this.edges) {
       const a = this.nodes[e.source], b = this.nodes[e.target]
+      if (a.hidden || b.hidden) continue
       const lit = a.id === active || b.id === active
       ctx.strokeStyle = ctx.fillStyle = lit ? "#9582f1" : "#bdc7da"
       ctx.globalAlpha = this.hover >= 0 && !lit ? 0.28 : 1
@@ -265,6 +284,7 @@ export class GraphView {
     ctx.textAlign = "center"
     ctx.lineJoin = "round"
     for (const n of this.nodes) {
+      if (n.hidden) continue
       const { sx: x, sy: y, radius: r, color } = n
       const selected = n.id === this.selected
       ctx.globalAlpha = this.hover >= 0 && this.hover !== n.id && !n.links.has(this.hover) ? 0.38 : 1
