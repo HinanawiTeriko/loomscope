@@ -103,3 +103,50 @@ test("search finds hidden nodes by symbol and restores the category", async () =
   assert.equal(await page.textContent("#details h2"), "NoteList.tsx")
   assert.equal(await page.locator("#filter.active").count(), 0)
 })
+
+test("a mixed local folder is re-analyzed on type change and empty types clear stale details", async () => {
+  const { mkdtemp, writeFile, rm } = require("node:fs/promises")
+  const dir = await mkdtemp(join(require("node:os").tmpdir(), "loomscope-test-"))
+  try {
+    for (const [name, content] of Object.entries({
+      "main.py": "from helpers import run\nclass Demo: pass\nrun()",
+      "helpers.py": "def run(): pass",
+      "moon.mod": 'name = "demo/local"',
+      "moon.pkg": "options()",
+      "hello.mbt": "fn main { println(1) }",
+      "main.ts": 'import "./safe"\nexport const text = "<img src=x>"',
+      "safe.ts": "export function safe() {}",
+    })) await writeFile(join(dir, name), content)
+    await page.setInputFiles("#files", dir)
+    await page.getByText("3 个节点 · 2 条关系").waitFor()
+    assert.equal(await page.inputValue("#profile"), "moonbit")
+    assert.match(await page.textContent("#details"), /包路径/)
+    await page.selectOption("#profile", "python")
+    await page.getByText("类与函数").waitFor()
+    assert.match(await page.textContent("#details"), /导入模块/)
+    assert.equal(await page.textContent("#counts"), "2 个节点 · 1 条关系")
+    await page.selectOption("#profile", "godot")
+    await page.getByText(/未找到可分析的 Godot/).waitFor()
+    assert.equal(await page.isVisible("#inspector"), false)
+    await page.selectOption("#profile", "web")
+    await page.getByText("导出符号").waitFor()
+    await page.click(".source-button")
+    assert.equal(await page.locator("#source img").count(), 0)
+    assert.match(await page.textContent("#source"), /<img src=x>/)
+    await page.keyboard.press("Escape")
+  } finally {
+    await rm(dir, { recursive: true })
+  }
+})
+
+test("Godot details show instances and signals, compact screens retain an inspector", async () => {
+  await page.selectOption("#project", "godot")
+  await page.getByText("场景节点").waitFor()
+  assert.match(await page.textContent("#details"), /timeout/)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.click("#dismiss")
+  await page.click("#reopen")
+  assert.equal(await page.textContent("#details h2"), "Sky.tscn")
+  assert.equal(await page.evaluate(() => document.body.scrollWidth), 390)
+  await page.setViewportSize({ width: 1366, height: 820 })
+})

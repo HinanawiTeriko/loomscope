@@ -42,8 +42,10 @@ export class GraphView {
     }
     for (const n of this.nodes) n.r = 9 + Math.min(11, n.links.size * 1.75)
     this.drag = null
-    this.selected = nodes.length ? this.nodes.reduce((a, b) => a.links.size >= b.links.size ? a : b).id : -1
+    const centrality = n => n.links.size + (n.kind === "entry" ? 0.5 : 0)
+    this.selected = nodes.length ? this.nodes.reduce((a, b) => centrality(a) >= centrality(b) ? a : b).id : -1
     this.hover = -1
+    this.canvas.title = ""
     $("legend").replaceChildren()
     for (const [key, [name, color]] of Object.entries(kinds)) {
       if (!nodes.some(n => n.kind === key)) continue
@@ -70,6 +72,11 @@ export class GraphView {
   resize() {
     this.w = this.canvas.clientWidth
     this.h = this.canvas.clientHeight
+    const portrait = this.h > this.w * 1.2
+    if (portrait !== this.portrait) {
+      this.portrait = portrait
+      if (this.sim) this.step(0)
+    }
     this.dpr = window.devicePixelRatio || 1
     this.canvas.width = this.w * this.dpr
     this.canvas.height = this.h * this.dpr
@@ -98,8 +105,8 @@ export class GraphView {
   step(steps) {
     const xy = tick(this.sim, steps, this.heat)
     for (const n of this.nodes) {
-      n.x = xy[n.id * 2]
-      n.y = xy[n.id * 2 + 1]
+      n.x = xy[n.id * 2 + (this.portrait ? 1 : 0)]
+      n.y = xy[n.id * 2 + (this.portrait ? 0 : 1)]
     }
   }
 
@@ -219,7 +226,8 @@ export class GraphView {
         n.x = (x - this.ox) / this.scale
         n.y = (y - this.oy) / this.scale
         n.pinned = true
-        pin(this.sim, n.id, n.x, n.y)
+        if (this.portrait) pin(this.sim, n.id, n.y, n.x)
+        else pin(this.sim, n.id, n.x, n.y)
         this.onPin?.()
         this.heat = 0.85
         this.run()
@@ -250,6 +258,7 @@ export class GraphView {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
     ctx.clearRect(0, 0, this.w, this.h)
     $("percent").textContent = Math.round(this.scale * 100) + "%"
+    ctx.globalAlpha = 1
     const active = this.hover >= 0 ? this.hover : this.selected
     const k = this.scale
     for (const n of this.nodes) {
@@ -281,6 +290,7 @@ export class GraphView {
       ctx.fill()
     }
     ctx.globalAlpha = 1
+    const labels = []
     ctx.textAlign = "center"
     ctx.lineJoin = "round"
     for (const n of this.nodes) {
@@ -305,11 +315,25 @@ export class GraphView {
         ctx.arc(x, y, Math.min(4, r * 0.45), 0, 2 * Math.PI)
         ctx.fill()
       }
-      if (k < 0.42 && n.id !== active && !selected) continue
+      if (k >= 0.42 || n.id === active || selected) labels.push(n)
+    }
+    const priority = n => (n.id === active ? 2000 : 0) + (n.id === this.selected ? 1000 : 0) + n.links.size
+    labels.sort((a, b) => priority(b) - priority(a))
+    const occupied = this.nodes.filter(n => !n.hidden).map(n => [n.sx, n.sy, n.radius, n.radius])
+    for (const n of labels) {
+      const { sx: x, sy: y, radius: r } = n
+      const selected = n.id === this.selected
       const size = Math.max(11, Math.min(14, k * 14))
       ctx.font = (selected ? "700 " : "550 ") + size + "px system-ui,sans-serif"
       const label = n.label.length > 25 ? n.label.slice(0, 15) + "…" + n.label.slice(-8) : n.label
+      const half = ctx.measureText(label).width / 2
       const base = y + r + size + (selected ? 8 : 4)
+      const cy = base - size * 0.4
+      if (x + half < 0 || x - half > this.w || base < 0 || cy > this.h) continue
+      if (!selected && n.id !== active && occupied.some(([cx, oy, w, h]) =>
+        Math.abs(x - cx) < half + w + 3 && Math.abs(cy - oy) < h + size * 0.55)) continue
+      occupied.push([x, cy, half, size * 0.6])
+      ctx.globalAlpha = this.hover >= 0 && this.hover !== n.id && !n.links.has(this.hover) ? 0.38 : 1
       ctx.strokeStyle = "#fafbfe"
       ctx.lineWidth = 5
       ctx.strokeText(label, x, base)

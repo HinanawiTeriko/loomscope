@@ -21,3 +21,13 @@ test "empty and disconnected layouts remain valid" {
     assert_true(v.abs() < 1000.0)
   }
 }
+
+///|
+test "layout candidates reduce link crossings and keep isolated nodes away from edges" {
+  let sim = layout(6, "[[0,1],[0,2],[1,3],[2,4],[4,5]]")
+  let first = seed_layout(6, sim.links, 0)
+  for _ in 0..<85 {
+    step(first, 1.0)
+  }
+  assert_true(drawing_cost(sim) <= drawing_cost(first))
+}

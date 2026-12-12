@@ -1,7 +1,9 @@
+import { search, search_index } from "./engine.js"
 import { $, el } from "./icons.js"
 import { kinds } from "./graph.js"
 
 export function setupSearch(view) {
+  let index
   const input = $("query")
   const results = $("results")
   const filters = $("filters")
@@ -13,11 +15,11 @@ export function setupSearch(view) {
     close()
     if (!view.nodes.length) return
     results.replaceChildren()
-    const text = input.value.trim().toLowerCase()
-    const matches = view.nodes.filter(n => n.path.toLowerCase().includes(text) ||
-      n.symbols.some(s => s.name.toLowerCase().includes(text)))
-    for (const n of matches.slice(0, 60)) {
-      const sym = n.symbols.find(s => text && s.name.toLowerCase().includes(text))
+    index ??= search_index(JSON.stringify(view.nodes.map(n => [n.path, n.symbols.map(s => s.name)])))
+    const matches = JSON.parse(search(index, input.value))
+    for (const [id, symbolId] of matches.slice(0, 60)) {
+      const n = view.nodes[id]
+      const sym = n.symbols[symbolId]
       const row = el("button", "result")
       row.style.setProperty("--color", n.color)
       const label = el("div")
@@ -95,6 +97,7 @@ export function setupSearch(view) {
     }
   })
   return () => {
+    index = null
     input.value = ""
     close()
   }
