@@ -2,8 +2,10 @@
   "name": "loomscope",
   "private": true,
   "type": "module",
+  "devDependencies": { "playwright-core": "^1.58.2" },
   "scripts": {
     "build": "./scripts/build.sh",
+    "test": "npm run build && moon test --target js && node --test tests/project.test.mjs tests/browser.test.cjs",
     "start": "npm run build && python3 -m http.server 4173 --bind 127.0.0.1 --directory dist"
   }
 }

@@ -1,4 +1,4 @@
-import { layout, tick } from "./engine.js"
+import { layout, tick, pin, release_pin } from "./engine.js"
 import { $, icon, el } from "./icons.js"
 
 export const kinds = {
@@ -19,6 +19,7 @@ export class GraphView {
     this.hover = -1
     this.paused = false
     this.heat = 0
+    this.interact()
     new ResizeObserver(() => this.resize()).observe(this.canvas)
     $("fit").onclick = () => this.fit()
     $("reset").onclick = () => this.start()
@@ -39,6 +40,7 @@ export class GraphView {
       this.nodes[e.target].links.add(e.source)
     }
     for (const n of this.nodes) n.r = 9 + Math.min(11, n.links.size * 1.75)
+    this.drag = null
     this.selected = nodes.length ? this.nodes.reduce((a, b) => a.links.size >= b.links.size ? a : b).id : -1
     this.hover = -1
     $("legend").replaceChildren()
@@ -72,6 +74,7 @@ export class GraphView {
   start() {
     cancelAnimationFrame(this.frame)
     for (const n of this.nodes) n.pinned = false
+    this.onPin?.()
     this.sim = layout(this.nodes.length, JSON.stringify(this.edges.map(e => [e.source, e.target])))
     this.heat = 1
     this.step(this.nodes.length > 200 ? 10 : 110)
@@ -122,6 +125,108 @@ export class GraphView {
     this.draw()
   }
 
+  hit(x, y) {
+    let hit = null
+    let nearest = Infinity
+    for (const n of this.nodes) {
+      const d = Math.hypot(n.sx - x, n.sy - y)
+      if (d < nearest && d < Math.max(n.radius + 5, 11)) {
+        hit = n
+        nearest = d
+      }
+    }
+    return hit
+  }
+
+  navigate(id) {
+    const n = this.nodes[id]
+    if (!n) return
+    this.autoFit = false
+    if (this.scale < 0.6) this.zoom(0.85 / this.scale)
+    if (n.sx < 70 || n.sx > this.w - 70 || n.sy < 90 || n.sy > this.h - 90) {
+      this.ox = this.w / 2 - this.scale * n.x
+      this.oy = this.h / 2 - this.scale * n.y
+    }
+    this.onSelect(id)
+  }
+
+  unpin(id) {
+    if (!this.nodes[id]?.pinned) return
+    release_pin(this.sim, id)
+    this.nodes[id].pinned = false
+    this.heat = 0.75
+    this.onPin?.()
+    this.draw()
+    this.run()
+  }
+
+  interact() {
+    const c = this.canvas
+    const position = e => {
+      const rect = c.getBoundingClientRect()
+      return [e.clientX - rect.left, e.clientY - rect.top]
+    }
+    c.addEventListener("wheel", e => {
+      e.preventDefault()
+      const delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1)
+      this.zoom(Math.exp(-delta * 0.0014), ...position(e))
+    }, { passive: false })
+    c.onpointerdown = e => {
+      if (this.drag || e.button !== 0) return
+      const [x, y] = position(e)
+      const n = this.hit(x, y)
+      this.autoFit = false
+      this.drag = { pointer: e.pointerId, x, y, n, ox: this.ox, oy: this.oy, moving: false }
+      c.setPointerCapture(e.pointerId)
+      c.style.cursor = "grabbing"
+    }
+    c.onpointermove = e => {
+      const [x, y] = position(e)
+      const drag = this.drag
+      if (!drag) {
+        const n = this.hit(x, y)
+        if ((n?.id ?? -1) === this.hover) return
+        this.hover = n?.id ?? -1
+        c.style.cursor = n ? "pointer" : "grab"
+        c.title = n ? n.path + (n.pinned ? " · 双击解除固定" : "") : ""
+        this.draw()
+        return
+      }
+      if (e.pointerId !== drag.pointer) return
+      const dx = x - drag.x, dy = y - drag.y
+      if (!drag.moving && Math.hypot(dx, dy) < 4) return
+      drag.moving = true
+      const n = drag.n
+      if (n) {
+        n.x = (x - this.ox) / this.scale
+        n.y = (y - this.oy) / this.scale
+        n.pinned = true
+        pin(this.sim, n.id, n.x, n.y)
+        this.onPin?.()
+        this.heat = 0.85
+        this.run()
+      } else {
+        this.ox = drag.ox + dx
+        this.oy = drag.oy + dy
+      }
+      this.draw()
+    }
+    c.onpointerleave = () => {
+      this.hover = -1
+      this.draw()
+    }
+    c.onpointerup = e => {
+      const drag = this.drag
+      if (!drag || drag.pointer !== e.pointerId) return
+      this.drag = null
+      this.hover = -1
+      c.style.cursor = "grab"
+      if (drag.n && !drag.moving) this.onSelect(drag.n.id)
+      this.draw()
+    }
+    c.onlostpointercapture = () => { this.drag = null; c.style.cursor = "grab" }
+    c.ondblclick = e => this.unpin(this.hit(...position(e))?.id)
+  }
   draw() {
     const ctx = this.ctx
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
@@ -138,6 +243,7 @@ export class GraphView {
       const a = this.nodes[e.source], b = this.nodes[e.target]
       const lit = a.id === active || b.id === active
       ctx.strokeStyle = ctx.fillStyle = lit ? "#9582f1" : "#bdc7da"
+      ctx.globalAlpha = this.hover >= 0 && !lit ? 0.28 : 1
       ctx.lineWidth = lit ? 1.8 : 1.25
       const dx = b.sx - a.sx, dy = b.sy - a.sy
       const d = Math.hypot(dx, dy)
@@ -155,11 +261,13 @@ export class GraphView {
       ctx.lineTo(x - 7 * ux - 3.5 * uy, y - 7 * uy + 3.5 * ux)
       ctx.fill()
     }
+    ctx.globalAlpha = 1
     ctx.textAlign = "center"
     ctx.lineJoin = "round"
     for (const n of this.nodes) {
       const { sx: x, sy: y, radius: r, color } = n
       const selected = n.id === this.selected
+      ctx.globalAlpha = this.hover >= 0 && this.hover !== n.id && !n.links.has(this.hover) ? 0.38 : 1
       function circle(size, fill, stroke, width = 1) {
         ctx.beginPath()
         ctx.arc(x, y, size, 0, Math.PI * 2)
@@ -171,6 +279,12 @@ export class GraphView {
       }
       if (n.id === active || selected) circle(r + 7, color + "24", color + "a0", 1.6)
       circle(r, color, "white", Math.min(2.4, r / 3))
+      if (n.pinned) {
+        ctx.fillStyle = "#fff"
+        ctx.beginPath()
+        ctx.arc(x, y, Math.min(4, r * 0.45), 0, 2 * Math.PI)
+        ctx.fill()
+      }
       if (k < 0.42 && n.id !== active && !selected) continue
       const size = Math.max(11, Math.min(14, k * 14))
       ctx.font = (selected ? "700 " : "550 ") + size + "px system-ui,sans-serif"
@@ -181,6 +295,7 @@ export class GraphView {
       ctx.strokeText(label, x, base)
       ctx.fillStyle = selected ? "#583bd3" : "#374159"
       ctx.fillText(label, x, base)
+      ctx.globalAlpha = 1
     }
   }
 }

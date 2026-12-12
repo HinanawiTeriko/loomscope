@@ -1,0 +1,95 @@
+const { chromium } = require("playwright-core")
+const { test, before, after } = require("node:test")
+const assert = require("node:assert/strict")
+const { createServer } = require("node:http")
+const { readFile } = require("node:fs/promises")
+const { join } = require("node:path")
+
+let browser, server, page
+const errors = []
+
+before(async () => {
+  server = createServer(async (req, res) => {
+    const file = req.url === "/" ? "index.html" : req.url.slice(1)
+    const mime = {js:"text/javascript", css:"text/css", html:"text/html", svg:"image/svg+xml"}
+    try {
+      if (!/^[\w-]+\.\w+$/.test(file)) throw new Error("Invalid path")
+      const content = await readFile(join(__dirname, "../dist", file))
+      res.writeHead(200, {"Content-Type": mime[file.split(".")[1]]}).end(content)
+    } catch { res.writeHead(404).end() }
+  })
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve))
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE })
+  page = await browser.newPage({ viewport: { width: 1366, height: 820 }, reducedMotion: "reduce" })
+  page.setDefaultTimeout(4500)
+  page.on("pageerror", err => errors.push(err.message))
+  await page.goto("http://127.0.0.1:" + server.address().port)
+  await page.waitForSelector("#details h2")
+})
+
+after(async () => {
+  await browser?.close()
+  server?.close()
+  assert.deepEqual(errors, [])
+})
+
+// Find the selected entry from the rendered pixels, without a debug API.
+async function entryCenter() {
+  return page.locator("#graph").evaluate(canvas => {
+    const ctx = canvas.getContext("2d")
+    const { width, height } = canvas
+    const data = ctx.getImageData(0, 0, width, height).data
+    let longest = 0, point
+    for (let y = 0; y < height; y++) {
+      let run = 0
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4
+        run = data[i] === 114 && data[i+1] === 84 && data[i+2] === 232 && data[i+3] === 255 ? run + 1 : 0
+        if (run > longest) {
+          point = [x - run / 2, y + canvas.getBoundingClientRect().top]
+          longest = run
+        }
+      }
+    }
+    // The widest scanline can be several pixels above the center.
+    const column = Math.round(point[0])
+    const purple = y => {
+      const i = (y * width + column) * 4
+      return data[i] === 114 && data[i + 1] === 84 && data[i + 2] === 232
+    }
+    let top = Math.round(point[1] - canvas.getBoundingClientRect().top)
+    let bottom = top
+    while (purple(top - 1)) top--
+    while (purple(bottom + 1)) bottom++
+    point[1] = (top + bottom) / 2 + canvas.getBoundingClientRect().top
+    return point
+  })
+}
+
+test("drag pins a node, release restores movement, click restores the panel", async () => {
+  assert.equal(await page.textContent("#details h2"), "App.tsx")
+  const [x,y] = await entryCenter()
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 62, y + 41, { steps: 5 })
+  await page.mouse.up()
+  await page.waitForSelector("#unpin")
+  await page.click("#unpin")
+  const [px, py] = await entryCenter()
+  assert.ok(Math.abs(px-x-62) < 5 && Math.abs(py-y-41) < 5)
+  await page.click("#dismiss")
+  await page.mouse.click(...await entryCenter())
+  await page.waitForSelector("#details h2")
+  const previous = await page.textContent("#percent")
+  await page.click("#more")
+  assert.notEqual(await page.textContent("#percent"), previous)
+  await page.click("#fit")
+})
+
+test("declaration links focus the source line, file links change selection", async () => {
+  await page.locator(".symbol").first().click()
+  assert.match(await page.textContent("#source .current"), /export type ViewMode/)
+  await page.keyboard.press("Escape")
+  await page.getByText("Editor.tsx", {exact:true}).click()
+  assert.equal(await page.textContent("#details h2"), "Editor.tsx")
+})

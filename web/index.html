@@ -42,7 +42,7 @@
       <div id="notice" role="status" hidden></div>
     </section>
     <aside id="inspector" hidden aria-label="节点详情">
-      <div class="panel-head"><span data-icon="panel">节点详情</span><button id="dismiss" title="收起详情" data-icon="close"></button></div>
+      <div class="panel-head"><span data-icon="panel">节点详情</span><button id="unpin" hidden data-icon="pin">解除固定</button><button id="dismiss" title="收起详情" data-icon="close"></button></div>
       <div id="details"></div>
     </aside>
   </main>
@@ -51,7 +51,7 @@
     <span id="counts" aria-live="polite"></span>
     <span id="skipped"></span>
     <div class="spacer"></div>
-    <span id="hint">箭头由引用方指向依赖项</span>
+    <span id="hint">拖动节点固定 · 拖动画布平移 · 滚轮缩放</span>
   </footer>
   <dialog id="preview">
     <div class="panel-head"><span id="filename"></span><button id="closeCode" title="关闭源码" data-icon="close"></button></div>

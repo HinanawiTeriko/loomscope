@@ -53,6 +53,9 @@ function showList(title, values, make, glyph) {
 export class Inspector {
   constructor(view) {
     this.view = view
+    view.onSelect = id => this.select(id)
+    view.onPin = () => { $("unpin").hidden = !view.nodes[view.selected]?.pinned }
+    $("unpin").onclick = () => view.unpin(view.selected)
     $("dismiss").onclick = () => this.toggle(false)
     $("reopen").onclick = () => this.toggle(true)
     $("closeCode").onclick = () => $("preview").close()
@@ -80,6 +83,7 @@ export class Inspector {
     const n = view.nodes[id]
     if (!n) return
     view.selected = id
+    view.onPin()
     this.toggle(open)
     view.draw()
     const details = $("details")
@@ -139,7 +143,7 @@ export class Inspector {
         if (edge.kind !== "导入") row.append(el("small", "", edge.kind))
         row.append(icon("right"))
         row.title = other.path + " · " + edge.kind + " · L" + edge.line
-        row.onclick = () => this.select(other.id)
+        row.onclick = () => view.navigate(other.id)
         return row
       }, reverse ? "in" : "out")
     }
