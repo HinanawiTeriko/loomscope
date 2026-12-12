@@ -2,3 +2,86 @@
 pub fn version() -> String {
   "0.1.0"
 }
+
+///|
+/// One path policy for the file picker and the analysis boundary.
+pub fn profile_for(path : String) -> String {
+  for part in path.split("/") {
+    match part {
+      ""
+      | "."
+      | ".."
+      | ".git"
+      | ".godot"
+      | ".mooncakes"
+      | "_build"
+      | "node_modules"
+      | "dist"
+      | "target"
+      | "build"
+      | "coverage"
+      | ".venv"
+      | "venv"
+      | "__pycache__"
+      | ".next"
+      | ".cache"
+      | "vendor" => return ""
+      _ => ()
+    }
+  }
+  match basename(path) {
+    "moon.pkg" | "moon.mod" | "moon.pkg.json" | "moon.mod.json" => "moonbit"
+    "project.godot" => "godot"
+    _ =>
+      match extension(path) {
+        "tscn" | "tres" | "gd" | "cs" => "godot"
+        "mbt" => "moonbit"
+        "py" => "python"
+        ext => if web_extensions.contains(ext) { "web" } else { "" }
+      }
+  }
+}
+
+///|
+fn sections(profile : String, node : Node) -> Json {
+  let (symbols, notes, external) = match profile {
+    "python" => ("类与函数", "模块", "第三方与未解析模块")
+    "moonbit" => ("声明与测试", "包路径", "外部与未解析包")
+    "godot" =>
+      match node.kind {
+        "scene" => ("场景节点", "信号连接", "未索引资源")
+        "entry" => ("入口", "项目名称", "未索引资源")
+        _ => ("类型与成员", "基类", "未索引资源")
+      }
+    _ => ("导出符号", "模块", "外部与未解析依赖")
+  }
+  { "symbols": symbols, "notes": notes, "external": external }
+}
+
+///|
+fn decode_files(raw : String) -> Map[String, String] raise {
+  @json.from_json(@json.parse(raw))
+}
+
+///|
+/// The JS host passes only relative paths and UTF-8 text. File contents do
+/// not need to be sent back with the graph.
+pub fn analyze(profile : String, raw : String) -> String {
+  let files = decode_files(raw) catch {
+    _ => return "{\"error\":\"无法解析文件列表\"}"
+  }
+  files.retain(fn(path, _) { profile_for(path) == profile })
+  let g = match profile {
+    "web" => analyze_web(files)
+    "python" => analyze_python(files)
+    "moonbit" => analyze_moonbit(files)
+    "godot" => analyze_godot(files)
+    _ => return "{\"error\":\"未知的项目类型\"}"
+  }
+  let result : Json = {
+    "nodes": g.nodes.to_json(),
+    "edges": g.edges.to_json(),
+    "sections": g.nodes.map(node => sections(profile, node)).to_json(),
+  }
+  result.stringify()
+}
