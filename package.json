@@ -2,7 +2,7 @@
   "name": "loomscope",
   "private": true,
   "type": "module",
-  "devDependencies": { "playwright-core": "^1.58.2" },
+  "devDependencies": { "playwright-core": "1.62.1" },
   "scripts": {
     "build": "./scripts/build.sh",
     "test": "npm run build && moon test --target js && node --test tests/project.test.mjs tests/browser.test.cjs",
