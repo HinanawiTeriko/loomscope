@@ -56,3 +56,7 @@ CHROMIUM_EXECUTABLE=/usr/bin/chromium npm test
 ```
 
 浏览器测试启动临时回环服务，使用临时混合项目检查类型切换、空结果、源码定位、搜索、拖动固定和窄屏布局。可以把 `CHROMIUM_EXECUTABLE` 换成本机浏览器路径。
+
+## 许可证
+
+Loomscope 采用 [MIT 许可证](LICENSE)。

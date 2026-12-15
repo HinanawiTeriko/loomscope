@@ -1,6 +1,7 @@
 {
   "name": "loomscope",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "devDependencies": { "playwright-core": "1.62.1" },
   "scripts": {
