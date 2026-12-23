@@ -133,14 +133,14 @@ export class Inspector {
     }, "code")
     const links = (edges, reverse) => {
       const heading = reverse ? "被引用" : ({
-        godot: "场景与脚本关系", moonbit: "包与文件关系", python: "导入模块", web: "文件依赖",
+        godot: "场景与脚本关系", moonbit: "包与文件关系", python: "导入模块", java: "类型依赖", web: "文件依赖",
       })[this.profile]
       showList(heading, edges, edge => {
         const other = view.nodes[reverse ? edge.source : edge.target]
         const row = el("button", "detail-row")
         row.style.setProperty("--color", other.color)
         row.append(el("i", "dot"), el("span", "item-name", other.label))
-        if (edge.kind !== "导入") row.append(el("small", "", edge.kind))
+        if (edge.kind !== "导入" || this.profile === "java") row.append(el("small", "", edge.kind))
         row.append(icon("right"))
         row.title = other.path + " · " + edge.kind + " · L" + edge.line
         row.onclick = () => view.navigate(other.id)

@@ -8,7 +8,11 @@ priv struct Token {
 ///|
 /// Keep string literals distinct from identifiers so comments and example
 /// strings cannot silently become dependency statements.
-fn tokenize(source : String, hash_comments? : Bool = false) -> Array[Token] {
+fn tokenize(
+  source : String,
+  hash_comments? : Bool = false,
+  java? : Bool = false,
+) -> Array[Token] {
   let chars = source.iter().to_array()
   let tokens = []
   let mut i = 0
@@ -54,7 +58,9 @@ fn tokenize(source : String, hash_comments? : Bool = false) -> Array[Token] {
     let buf = StringBuilder()
     let quoted = ch == '"' || ch == '\'' || ch == '\u0060'
     if quoted {
-      let triple = hash_comments && peek(1) == ch && peek(2) == ch
+      let triple = (hash_comments || (java && ch == '"')) &&
+        peek(1) == ch &&
+        peek(2) == ch
       let width = if triple { 3 } else { 1 }
       i += width
       while i < chars.length() {

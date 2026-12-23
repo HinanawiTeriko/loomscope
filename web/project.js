@@ -4,14 +4,16 @@ import { profiles } from "./examples.js"
 export function folder(files) {
   const groups = Object.fromEntries(Object.keys(profiles).map(key => [key, []]))
   const name = files[0].webkitRelativePath.split("/")[0]
-  let preferred
+  let preferred, javaBuild = false
   for (const file of files) {
     const path = file.webkitRelativePath.slice(name.length + 1)
+    if (["pom.xml", "build.gradle", "build.gradle.kts"].includes(path)) javaBuild = true
     const key = profile_for(path)
     if (!key) continue
     groups[key].push({ path, file })
     if (path === "project.godot" || /^moon\.mod(\.json)?$/.test(path)) preferred = key
   }
+  if (javaBuild && groups.java.length) preferred ??= "java"
   preferred ??= Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length)[0]
   return { name, groups, preferred }
 }

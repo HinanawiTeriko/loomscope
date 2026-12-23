@@ -150,3 +150,34 @@ test("Godot details show instances and signals, compact screens retain an inspec
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 390)
   await page.setViewportSize({ width: 1366, height: 820 })
 })
+
+test("Java demo links implementations and imports Maven folders without executing a build", async () => {
+  await page.selectOption("#project", "java")
+  await page.getByText("类型与方法").waitFor()
+  await page.fill("#query", "MemoryCatalog.java")
+  await page.press("#query", "Enter")
+  assert.match(await page.textContent("#details"), /java.util.ArrayList/)
+  await page.locator(".detail-row").filter({ hasText: "实现" }).click()
+  assert.equal(await page.textContent("#details h2"), "Catalog.java")
+  await page.locator(".symbol").filter({ hasText: "size" }).click()
+  assert.match(await page.textContent("#source .current"), /int size\(\)/)
+  await page.keyboard.press("Escape")
+
+  const { mkdtemp, mkdir, writeFile, rm } = require("node:fs/promises")
+  const root = await mkdtemp(join(require("node:os").tmpdir(), "loomscope-java-"))
+  try {
+    const src = join(root, "src/main/java/shop")
+    await mkdir(src, { recursive: true })
+    await writeFile(join(root, "pom.xml"), "<project/>")
+    for (const n of ["a", "b", "c"]) await writeFile(join(root, n + ".js"), "")
+    await writeFile(join(src, "Order.java"), "package shop; class Order extends Entity {}")
+    await writeFile(join(src, "Entity.java"), "package shop; class Entity {}")
+    await page.setInputFiles("#files", root)
+    await page.getByText("2 个节点 · 1 条关系").waitFor()
+    assert.equal(await page.inputValue("#profile"), "java")
+    assert.match(await page.textContent("#details"), /继承/)
+    assert.match(await page.textContent("#details"), /shop/)
+  } finally {
+    await rm(root, { recursive: true })
+  }
+})

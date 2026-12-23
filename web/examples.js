@@ -76,8 +76,52 @@ const moonbit = {
   "geo/geo_wbtest.mbt": 'test "distance" { assert_eq(distance(1, 4), 3) }',
 }
 
+const java = {
+  "src/main/java/demo/Library.java": `package demo;
+
+import demo.model.Book;
+import demo.store.Catalog;
+import demo.store.MemoryCatalog;
+
+public class Library {
+    public static void main(String[] args) {
+        Catalog catalog = new MemoryCatalog();
+        catalog.add(new Book("Moonlight"));
+        System.out.println(catalog.size());
+    }
+}`,
+  "src/main/java/demo/model/Book.java": "package demo.model;\n\npublic record Book(String title) {}",
+  "src/main/java/demo/store/Catalog.java": `package demo.store;
+
+import demo.model.Book;
+
+public interface Catalog {
+    void add(Book book);
+    int size();
+}`,
+  "src/main/java/demo/store/MemoryCatalog.java": `package demo.store;
+
+import demo.model.Book;
+import java.util.ArrayList;
+import java.util.List;
+
+public class MemoryCatalog implements Catalog {
+    private final List<Book> books = new ArrayList<>();
+    public void add(Book book) { books.add(book); }
+    public int size() { return books.size(); }
+}`,
+  "src/test/java/demo/store/CatalogTest.java": `package demo.store;
+
+public class CatalogTest {
+    public void startsEmpty() {
+        assert new MemoryCatalog().size() == 0;
+    }
+}`,
+}
+
 export const profiles = {
   web: { name: "TypeScript / JavaScript", tag: "TS", demo: "paperplane", files: web },
+  java: { name: "Java", tag: "Ja", demo: "library", files: java },
   python: { name: "Python", tag: "Py", demo: "bookshelf", files: python },
   godot: { name: "Godot", tag: "Gd", demo: "starfall", files: godot },
   moonbit: { name: "MoonBit", tag: "Mb", demo: "atlas", files: moonbit },
