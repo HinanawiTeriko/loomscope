@@ -2,6 +2,7 @@ import { layout, tick, pin, release_pin } from "./engine.js"
 import { $, icon, el } from "./icons.js"
 
 export const kinds = {
+  header: ["头文件", "#16a793"],
   class: ["类", "#4888ee"], interface: ["接口", "#19ac98"],
   enum: ["枚举", "#f2a439"], record: ["记录", "#7b68cc"],
   entry: ["入口", "#7254e8"], component: ["组件", "#19ac98"],

@@ -134,6 +134,14 @@ const rust = {
   "src/display.rs": 'use crate::geo::Point;\n\npub fn print(p: Point) {\n    println!("{}", p.distance());\n}',
 }
 
+const cpp = {
+  "src/main.cpp": '#include <iostream>\n#include <geometry/vector.hpp>\n\nint main() {\n    geometry::Vector v{3, 4};\n    std::cout << geometry::length(v) << std::endl;\n}',
+  "include/geometry/vector.hpp": '#pragma once\n#include "point.h"\n\nnamespace geometry {\n    using Vector = Point;\n    double length(Vector v);\n}',
+  "include/geometry/point.h": '#pragma once\n\ntypedef struct Point {\n    double x;\n    double y;\n} Point;',
+  "src/vector.cpp": '#include "geometry/vector.hpp"\n#include <cmath>\n\nnamespace geometry {\n    double length(Vector v) { return std::hypot(v.x, v.y); }\n}',
+  "tests/point.c": '#include "geometry/point.h"\n\nint check_origin(void) {\n    Point p = {0, 0};\n    return p.x == 0 && p.y == 0;\n}',
+}
+
 export const profiles = {
   web: { name: "TypeScript / JavaScript", tag: "TS", demo: "paperplane", files: web },
   java: { name: "Java", tag: "Ja", demo: "library", files: java },
@@ -141,5 +149,6 @@ export const profiles = {
   godot: { name: "Godot", tag: "Gd", demo: "starfall", files: godot },
   go: { name: "Go", tag: "Go", demo: "greeter", files: go },
   rust: { name: "Rust", tag: "Rs", demo: "compass", files: rust },
+  cpp: { name: "C / C++", tag: "C+", demo: "vectors", files: cpp },
   moonbit: { name: "MoonBit", tag: "Mb", demo: "atlas", files: moonbit },
 }
