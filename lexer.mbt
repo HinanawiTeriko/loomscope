@@ -12,6 +12,7 @@ fn tokenize(
   source : String,
   hash_comments? : Bool = false,
   java? : Bool = false,
+  rust? : Bool = false,
 ) -> Array[Token] {
   let chars = source.iter().to_array()
   let tokens = []
@@ -45,16 +46,56 @@ fn tokenize(
     }
     if !hash_comments && ch == '/' && peek(1) == '*' {
       i += 2
-      while i < chars.length() && !(chars[i] == '*' && peek(1) == '/') {
-        if chars[i] == '\n' {
-          line += 1
+      let mut nesting = 1
+      while i < chars.length() && nesting > 0 {
+        if rust && chars[i] == '/' && peek(1) == '*' {
+          nesting += 1
+          i += 2
+        } else if chars[i] == '*' && peek(1) == '/' {
+          nesting -= 1
+          i += 2
+        } else {
+          if chars[i] == '\n' {
+            line += 1
+          }
+          i += 1
         }
-        i += 1
       }
-      i += 2
       continue
     }
     let start = line
+    // Lifetime names ('a, 'static) have no closing apostrophe.
+    if rust && ch == '\'' && word(peek(1)) && peek(2) != '\'' {
+      i += 1
+      continue
+    }
+    if rust && ch == 'r' && (peek(1) == '#' || peek(1) == '"') {
+      let mut hashes = 0
+      while peek(hashes + 1) == '#' {
+        hashes += 1
+      }
+      if peek(hashes + 1) == '"' {
+        i += hashes + 2
+        while i < chars.length() {
+          if chars[i] == '"' {
+            let mut count = 0
+            while count < hashes && peek(count + 1) == '#' {
+              count += 1
+            }
+            if count == hashes {
+              i += hashes + 1
+              break
+            }
+          }
+          if chars[i] == '\n' {
+            line += 1
+          }
+          i += 1
+        }
+        tokens.push({ value: "", quoted: true, line: start, })
+        continue
+      }
+    }
     let buf = StringBuilder()
     let quoted = ch == '"' || ch == '\'' || ch == '\u0060'
     if quoted {

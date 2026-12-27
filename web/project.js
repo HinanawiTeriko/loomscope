@@ -5,15 +5,18 @@ export function folder(files) {
   const groups = Object.fromEntries(Object.keys(profiles).map(key => [key, []]))
   const name = files[0].webkitRelativePath.split("/")[0]
   let preferred, javaBuild = false
+  let cargo = false
   for (const file of files) {
     const path = file.webkitRelativePath.slice(name.length + 1)
     if (["pom.xml", "build.gradle", "build.gradle.kts"].includes(path)) javaBuild = true
+    if (path === "Cargo.toml") cargo = true
     const key = profile_for(path)
     if (!key) continue
     groups[key].push({ path, file })
     if (path === "go.mod") preferred = "go"
     if (path === "project.godot" || /^moon\.mod(\.json)?$/.test(path)) preferred = key
   }
+  if (cargo && groups.rust.length) preferred ??= "rust"
   if (javaBuild && groups.java.length) preferred ??= "java"
   preferred ??= Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length)[0]
   return { name, groups, preferred }

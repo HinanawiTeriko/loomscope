@@ -40,6 +40,7 @@ pub fn profile_for(path : String) -> String {
         "py" => "python"
         "java" => "java"
         "go" => "go"
+        "rs" => "rust"
         ext => if web_extensions.contains(ext) { "web" } else { "" }
       }
   }
@@ -49,6 +50,7 @@ pub fn profile_for(path : String) -> String {
 fn sections(profile : String, node : Node) -> Json {
   let (symbols, notes, external) = match profile {
     "go" => ("包级声明与方法", "包与模块", "外部与未解析包")
+    "rust" => ("模块与声明", "模块路径", "外部与未解析路径")
     "python" => ("类与函数", "模块", "第三方与未解析模块")
     "java" => ("类型与方法", "包名", "外部与未解析导入")
     "moonbit" => ("声明与测试", "包路径", "外部与未解析包")
@@ -79,6 +81,7 @@ pub fn analyze(profile : String, raw : String) -> String {
   let g = match profile {
     "web" => analyze_web(files)
     "go" => analyze_go(files)
+    "rust" => analyze_rust(files)
     "python" => analyze_python(files)
     "java" => analyze_java(files)
     "moonbit" => analyze_moonbit(files)

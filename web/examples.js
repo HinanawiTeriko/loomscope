@@ -127,11 +127,19 @@ const go = {
   "message/hello_test.go": 'package message\n\nimport "testing"\n\nfunc TestHello(t *testing.T) {\n    if Hello("Moon") != "Hello, Moon" { t.Fatal("unexpected greeting") }\n}',
 }
 
+const rust = {
+  "src/main.rs": 'mod geo;\nmod display;\n\nfn main() {\n    display::print(geo::Point { x: 3, y: 4 });\n}',
+  "src/geo/mod.rs": 'mod point;\n\npub use self::point::Point;',
+  "src/geo/point.rs": 'pub struct Point {\n    pub x: i32,\n    pub y: i32,\n}\n\nimpl Point {\n    pub fn distance(&self) -> f64 {\n        f64::from(self.x * self.x + self.y * self.y).sqrt()\n    }\n}',
+  "src/display.rs": 'use crate::geo::Point;\n\npub fn print(p: Point) {\n    println!("{}", p.distance());\n}',
+}
+
 export const profiles = {
   web: { name: "TypeScript / JavaScript", tag: "TS", demo: "paperplane", files: web },
   java: { name: "Java", tag: "Ja", demo: "library", files: java },
   python: { name: "Python", tag: "Py", demo: "bookshelf", files: python },
   godot: { name: "Godot", tag: "Gd", demo: "starfall", files: godot },
   go: { name: "Go", tag: "Go", demo: "greeter", files: go },
+  rust: { name: "Rust", tag: "Rs", demo: "compass", files: rust },
   moonbit: { name: "MoonBit", tag: "Mb", demo: "atlas", files: moonbit },
 }
