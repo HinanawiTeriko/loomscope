@@ -36,3 +36,11 @@ test "C ignores commented includes, handles cycles and rejects root escape" {
   assert_eq(g.nodes[0].external, ["../b.h"])
   assert_eq(g.nodes[1].external, [])
 }
+
+///|
+test "C++ qualified calls and pointer calls are not declarations" {
+  let g = analyze_cpp({
+    "main.cpp": "double geometry::Vector::length() const { p->read(); return std::hypot(x, y); }",
+  })
+  assert_eq(g.nodes[0].symbols.map(s => s.name), ["length"])
+}

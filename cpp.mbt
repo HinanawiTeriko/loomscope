@@ -63,10 +63,17 @@ fn cpp_directive(g : Graph, node : Node, ts : Array[Token], i : Int) -> Int {
 /// Require a declaration-like prefix and a body or prototype terminator.
 /// Reject calls in initializers, return expressions and control flow.
 fn cpp_function(ts : Array[Token], i : Int) -> Bool {
-  let prev = at(ts, i - 1)
-  if !identifier(at(ts, i)) ||
-    at(ts, i + 1) != "(" ||
-    [
+  if at(ts, i + 1) != "(" || !identifier(at(ts, i)) {
+    return false
+  }
+  let mut begin = i
+  while at(ts, begin - 1) == ":" &&
+        at(ts, begin - 2) == ":" &&
+        identifier(at(ts, begin - 3)) {
+    begin -= 3
+  }
+  let prev = at(ts, begin - 1)
+  if [
       "return", "if", "for", "while", "switch", "catch", "sizeof", "new", "delete",
       "throw", "alignof", "decltype", "noexcept", "static_assert", "else", "case",
     ].contains(at(ts, i)) ||
@@ -74,8 +81,7 @@ fn cpp_function(ts : Array[Token], i : Int) -> Bool {
     return false
   }
   if !(identifier(prev) ||
-    ["*", "&", ">"].contains(prev) ||
-    (prev == ":" && at(ts, i - 2) == ":" && identifier(at(ts, i - 4)))) {
+    (["*", "&", ">"].contains(prev) && at(ts, begin - 2) != "-")) {
     return false
   }
   let mut depth = 1

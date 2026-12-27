@@ -1,5 +1,5 @@
 const { chromium } = require("playwright-core")
-const { test, before, after } = require("node:test")
+const { test, before, after, beforeEach, afterEach } = require("node:test")
 const assert = require("node:assert/strict")
 const { createServer } = require("node:http")
 const { readFile } = require("node:fs/promises")
@@ -20,12 +20,17 @@ before(async () => {
   })
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve))
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE })
+})
+
+beforeEach(async () => {
   page = await browser.newPage({ viewport: { width: 1366, height: 820 }, reducedMotion: "reduce" })
   page.setDefaultTimeout(4500)
   page.on("pageerror", err => errors.push(err.message))
   await page.goto("http://127.0.0.1:" + server.address().port)
   await page.waitForSelector("#details h2")
 })
+
+afterEach(async () => { await page?.close() })
 
 after(async () => {
   await browser?.close()
@@ -35,6 +40,12 @@ after(async () => {
 
 // Find the selected entry from the rendered pixels, without a debug API.
 async function entryCenter() {
+  // The inspector changes CSS width before ResizeObserver repaints the bitmap.
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector("#graph")
+    return canvas.width === canvas.clientWidth * devicePixelRatio &&
+      canvas.height === canvas.clientHeight * devicePixelRatio
+  })
   return page.locator("#graph").evaluate(canvas => {
     const ctx = canvas.getContext("2d")
     const { width, height } = canvas
@@ -177,6 +188,55 @@ test("Java demo links implementations and imports Maven folders without executin
     assert.equal(await page.inputValue("#profile"), "java")
     assert.match(await page.textContent("#details"), /继承/)
     assert.match(await page.textContent("#details"), /shop/)
+  } finally {
+    await rm(root, { recursive: true })
+  }
+})
+
+for (const [key, file, symbol, declaration, section] of [
+  ["go", "hello.go", "Hello", "func Hello", "包级声明与方法"],
+  ["rust", "point.rs", "distance", "pub fn distance", "模块与声明"],
+  ["cpp", "vector.hpp", "length", "double length", "类型、函数与宏"],
+]) {
+  test(key + " example opens a declaration at the correct source line", async () => {
+    await page.selectOption("#project", key)
+    await page.waitForSelector("#details h2")
+    await page.fill("#query", file)
+    await page.press("#query", "Enter")
+    assert.equal(await page.textContent("#details h2"), file)
+    assert.ok((await page.textContent("#details")).includes(section))
+    await page.locator(".symbol").filter({ hasText: symbol }).first().click()
+    assert.ok((await page.textContent("#source .current")).includes(declaration))
+    await page.keyboard.press("Escape")
+  })
+}
+
+test("a mixed folder can switch among C, Go and Rust without retaining old data", async () => {
+  const { mkdtemp, writeFile, rm } = require("node:fs/promises")
+  const root = await mkdtemp(join(require("node:os").tmpdir(), "loomscope-mixed-"))
+  try {
+    for (const [name, text] of Object.entries({
+      "main.c": '#include "point.h"\nint main(void) { return 0; }',
+      "point.h": "struct Point { int x; };",
+      "CMakeLists.txt": "project(Point)",
+      "main.go": "package main\nfunc main() {}",
+      "lib.rs": "mod util;",
+      "util.rs": "pub fn run() {}",
+    })) await writeFile(join(root, name), text)
+    await page.setInputFiles("#files", root)
+    await page.getByText("头文件依赖").waitFor()
+    assert.equal(await page.inputValue("#profile"), "cpp")
+    await page.selectOption("#profile", "go")
+    await page.getByText("包级声明与方法").waitFor()
+    assert.equal(await page.textContent("#counts"), "1 个节点 · 0 条关系")
+    await page.selectOption("#profile", "rust")
+    await page.getByText("模块与声明").waitFor()
+    assert.equal(await page.textContent("#counts"), "2 个节点 · 1 条关系")
+    assert.equal(await page.textContent("#details h2"), "lib.rs")
+    await page.selectOption("#profile", "go")
+    await page.selectOption("#profile", "cpp")
+    await page.getByText("头文件依赖").waitFor()
+    assert.equal(await page.textContent("#details h2"), "main.c")
   } finally {
     await rm(root, { recursive: true })
   }
