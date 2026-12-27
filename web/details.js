@@ -133,6 +133,7 @@ export class Inspector {
     }, "code")
     const links = (edges, reverse) => {
       const heading = reverse ? "被引用" : ({
+        go: "包与源码依赖",
         godot: "场景与脚本关系", moonbit: "包与文件关系", python: "导入模块", java: "类型依赖", web: "文件依赖",
       })[this.profile]
       showList(heading, edges, edge => {

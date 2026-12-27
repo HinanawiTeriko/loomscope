@@ -119,10 +119,19 @@ public class CatalogTest {
 }`,
 }
 
+const go = {
+  "go.mod": "module example.org/greeter\n\ngo 1.21",
+  "main.go": 'package main\n\nimport (\n    "fmt"\n    "example.org/greeter/message"\n)\n\nfunc main() {\n    fmt.Println(message.Hello("Moon"))\n}',
+  "message/hello.go": 'package message\n\nfunc Hello(name string) string { return prefix + name }',
+  "message/format.go": 'package message\n\nconst prefix = "Hello, "',
+  "message/hello_test.go": 'package message\n\nimport "testing"\n\nfunc TestHello(t *testing.T) {\n    if Hello("Moon") != "Hello, Moon" { t.Fatal("unexpected greeting") }\n}',
+}
+
 export const profiles = {
   web: { name: "TypeScript / JavaScript", tag: "TS", demo: "paperplane", files: web },
   java: { name: "Java", tag: "Ja", demo: "library", files: java },
   python: { name: "Python", tag: "Py", demo: "bookshelf", files: python },
   godot: { name: "Godot", tag: "Gd", demo: "starfall", files: godot },
+  go: { name: "Go", tag: "Go", demo: "greeter", files: go },
   moonbit: { name: "MoonBit", tag: "Mb", demo: "atlas", files: moonbit },
 }

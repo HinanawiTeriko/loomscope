@@ -11,6 +11,7 @@ export function folder(files) {
     const key = profile_for(path)
     if (!key) continue
     groups[key].push({ path, file })
+    if (path === "go.mod") preferred = "go"
     if (path === "project.godot" || /^moon\.mod(\.json)?$/.test(path)) preferred = key
   }
   if (javaBuild && groups.java.length) preferred ??= "java"
