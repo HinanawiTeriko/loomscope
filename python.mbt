@@ -82,7 +82,7 @@ fn python_file(g : Graph, node : Node, code : String) -> Unit {
             spec += at(ts, i)
             i += 1
           }
-          if at(ts, i) != "import" {
+          if at(ts, i) != "import" || ts[i].line != line {
             continue
           }
           i += 1

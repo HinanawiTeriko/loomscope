@@ -99,3 +99,46 @@ test "Godot class names stay within sibling projects" {
   })
   assert_true(g.seen.contains((1, 2, "继承")))
 }
+
+///|
+test "Python exception chaining does not consume next-line imports" {
+  let g = analyze_python({
+    "main.py": "raise ValueError() from err\nimport service",
+    "service.py": "",
+  })
+  assert_eq(g.edges.length(), 1)
+}
+
+///|
+test "Web prefers sibling files over directory indexes" {
+  let g = analyze_web({
+    "app.ts": "import './util'",
+    "util/index.ts": "",
+    "util.js": "",
+  })
+  assert_eq(g.edges[0].target, 2)
+}
+
+///|
+test "Godot script preloads resolve UIDs but not duplicate or foreign IDs" {
+  let g = analyze_godot({
+    "a/project.godot": "",
+    "a/scene.tscn": "[gd_scene uid=\"uid://same\"]",
+    "a/run.gd": "var s = preload(\"uid://same\")\nvar b = load(\"uid://dup\")",
+    "b/project.godot": "",
+    "b/scene.tscn": "[gd_scene uid=\"uid://same\"]",
+    "a/x.tres": "[gd_resource uid=\"uid://dup\"]",
+    "a/y.tres": "[gd_resource uid=\"uid://dup\"]",
+  })
+  assert_eq(g.edges.map(e => e.target), [1])
+  assert_eq(g.nodes[2].external, ["uid://dup"])
+}
+
+///|
+test "Godot UID lookup falls back to path if the resource is missing a header" {
+  let g = analyze_godot({
+    "game.tscn": "[ext_resource type=\"Script\" uid=\"uid://gone\" path=\"res://script.gd\" id=\"1\"]\nscript = ExtResource(\"1\")",
+    "script.gd": "extends Node",
+  })
+  assert_true(g.seen.contains((0, 1, "挂载脚本")))
+}

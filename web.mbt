@@ -19,8 +19,10 @@ fn web_path(g : Graph, node : Node, spec : String) -> String {
   if g.index.contains(path) {
     return path
   }
-  for suffix in web_extensions {
-    for candidate in [path + "." + suffix, path + "/index." + suffix] {
+  // Try all sibling files before falling back to a directory entry.
+  for base in [path, resolve(path, "index").unwrap_or("")] {
+    for suffix in web_extensions {
+      let candidate = base + "." + suffix
       if g.index.contains(candidate) {
         return candidate
       }

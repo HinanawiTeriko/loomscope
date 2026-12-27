@@ -1,5 +1,8 @@
 ///|
 fn godot_path(node : Node, spec : String, root : String) -> String {
+  if spec.has_prefix("uid://") {
+    return spec
+  }
   if spec.strip_prefix("res://") is Some(relative) {
     resolve(root, relative.to_owned()).unwrap_or(spec)
   } else {
@@ -113,7 +116,7 @@ fn godot_script(
   node : Node,
   code : String,
   root : String,
-  classes : Map[String, String],
+  index : GodotIndex,
 ) -> Unit {
   let ts = script_tokens(node, code)
   for i, token in ts {
@@ -127,18 +130,23 @@ fn godot_script(
           g.connect(node, godot_path(node, path, root), "继承", token.line)
         } else {
           node.notes.push("extends " + next)
-          if classes.get(next) is Some(path) {
+          if index.classes.get(next) is Some(path) {
             g.connect(node, path, "继承", token.line)
           }
         }
       "load" | "preload" =>
         if next == "(" && literal(ts, i + 2) is Some(path) {
-          g.connect(node, godot_path(node, path, root), "加载", token.line)
+          g.connect(
+            node,
+            index.uids.get_or_default(path, godot_path(node, path, root)),
+            "加载",
+            token.line,
+          )
         }
       ":" =>
         if at(ts, i - 2) == "class" {
           node.notes.push("继承 " + next)
-          if classes.get(next) is Some(path) {
+          if index.classes.get(next) is Some(path) {
             g.connect(node, path, "继承", token.line)
           }
         }
@@ -175,6 +183,7 @@ pub fn analyze_godot(files : Map[String, String]) -> Graph {
     }
     g.add(path, kind, lang, code)
   }
+  let duplicates : Map[(String, String), Bool] = Map([])
   for node in g.nodes {
     let path = node.path
     let code = files[path]
@@ -187,7 +196,11 @@ pub fn analyze_godot(files : Map[String, String]) -> Graph {
         if row.trim().has_prefix("[gd_") {
           let uid = attribute(tokenize(row.to_owned()), "uid")
           if uid != "" {
-            index.uids[uid] = path
+            if index.uids.contains(uid) {
+              duplicates[(root, uid)] = true
+            } else {
+              index.uids[uid] = path
+            }
           }
           break
         }
@@ -202,11 +215,14 @@ pub fn analyze_godot(files : Map[String, String]) -> Graph {
       }
     }
   }
+  for pair, _ in duplicates {
+    projects[pair.0].uids.remove(pair.1)
+  }
   for node in g.nodes {
     let root = godot_root(g, node.path)
     let index = projects[root]
     if node.kind == "script" {
-      godot_script(g, node, files[node.path], root, index.classes)
+      godot_script(g, node, files[node.path], root, index)
     } else {
       godot_resource(g, node, files[node.path], root, index.uids)
     }
