@@ -26,9 +26,15 @@ fn web_path(g : Graph, node : Node, spec : String) -> String {
       }
     }
   }
-  if path.has_suffix(".js") {
-    for suffix in ["ts", "tsx"] {
-      let candidate = path[:path.length() - 2].to_owned() + suffix
+  let suffixes = match extension(path) {
+    "js" => ["ts", "tsx"]
+    "mjs" => ["mts"]
+    "cjs" => ["cts"]
+    _ => []
+  }
+  if path.rev_find(".") is Some(dot) {
+    for suffix in suffixes {
+      let candidate = path[:dot + 1].to_owned() + suffix
       if g.index.contains(candidate) {
         return candidate
       }
@@ -46,12 +52,18 @@ fn web_file(g : Graph, node : Node, code : String) -> Unit {
     let mut kind = "导入"
     match keyword {
       "require" | "import" =>
-        if at(ts, pos) == "(" {
+        if at(ts, i - 1) == "." {
+          continue
+        } else if at(ts, pos) == "(" {
+          if ![")", ","].contains(at(ts, pos + 2)) ||
+            literal(ts, pos + 1).unwrap_or("").contains("${") {
+            continue
+          }
           if keyword == "import" {
             kind = "动态导入"
           }
           pos += 1
-        } else if literal(ts, pos) is None {
+        } else if keyword == "require" || literal(ts, pos) is None {
           continue
         }
       "from" => if at(ts, i - 1) == "." { continue }
@@ -118,12 +130,12 @@ pub fn analyze_web(files : Map[String, String]) -> Graph {
     }
     let group = if kind == "style" {
       kind
+    } else if name.contains(".test.") || name.contains(".spec.") {
+      "test"
     } else if name.has_prefix("main.") ||
       name.to_lower().has_prefix("app.") ||
       path == "index." + ext {
       "entry"
-    } else if name.contains(".test.") || name.contains(".spec.") {
-      "test"
     } else {
       kind
     }

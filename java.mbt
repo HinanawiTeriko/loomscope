@@ -1,15 +1,9 @@
 ///|
-fn java_word(s : String) -> Bool {
-  guard s.get_char(0) is Some(c) else { return false }
-  c.is_ascii_alphabetic() || c == '_' || c == '$' || !c.is_ascii()
-}
-
-///|
 fn java_dotted(ts : Array[Token], start : Int) -> (String, Int) {
   let parts = [at(ts, start)]
   let mut pos = start + 1
   while at(ts, pos) == "." &&
-        (java_word(at(ts, pos + 1)) || at(ts, pos + 1) == "*") {
+        (identifier(at(ts, pos + 1)) || at(ts, pos + 1) == "*") {
     parts.push(at(ts, pos + 1))
     pos += 2
   }
@@ -51,17 +45,18 @@ fn java_index(
       ";" => assigned = false
       "class" | "interface" | "enum" | "record" => {
         let name = at(ts, i + 1)
-        if prev == "." || !java_word(name) || depth > 1 {
+        if prev == "." || !identifier(name) || depth > 1 {
           continue
         }
         if depth == 0 {
           owner = name
-          let key = if pkg == "" { name } else { pkg + "." + name }
-          // Duplicate qualified names across source roots are ambiguous.
-          types[key] = if types.contains(key) { "" } else { path }
-          if name + ".java" == basename(path) {
-            kind = word
-          }
+        }
+        let nested = if depth == 0 { name } else { owner + "." + name }
+        let key = if pkg == "" { nested } else { pkg + "." + nested }
+        // Duplicate qualified names across source roots are ambiguous.
+        types[key] = if types.contains(key) { "" } else { path }
+        if depth == 0 && name + ".java" == basename(path) {
+          kind = word
         }
         symbols.push({ name, role: word, line: t.line, })
       }
@@ -69,12 +64,12 @@ fn java_index(
         if depth == 1 &&
           parens == 0 &&
           !assigned &&
-          java_word(word) &&
+          identifier(word) &&
           at(ts, i + 1) == "(" &&
           prev != "new" &&
           prev != "record" &&
           prev != "@" &&
-          (java_word(prev) || prev == ">" || prev == "]" || word == owner) {
+          (identifier(prev) || prev == ">" || prev == "]" || word == owner) {
           symbols.push({
             name: word,
             role: if word == owner {
@@ -157,7 +152,11 @@ fn java_links(
       if !is_static && spec.strip_suffix(".*") is Some(prefix) {
         let prefix = prefix.to_owned()
         scope.wildcards.push(prefix)
-        if !scope.types.keys().any(name => name.has_prefix(prefix + ".")) {
+        if !scope.types
+          .keys()
+          .any(name => {
+            name.strip_prefix(prefix + ".") is Some(rest) && !rest.contains(".")
+          }) {
           node.external.push(spec)
         }
         continue
@@ -199,7 +198,7 @@ fn java_links(
           }
         }
       _ =>
-        if java_word(word) && at(ts, i - 1) != "." {
+        if identifier(word) && at(ts, i - 1) != "." {
           let (dotted, end) = java_dotted(ts, i)
           let mut target = scope.lookup(word)
           if end > i + 1 {

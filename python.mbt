@@ -1,6 +1,6 @@
 ///|
 fn python_target(g : Graph, path : String) -> String? {
-  for candidate in [path + ".py", path + "/__init__.py"] {
+  for candidate in [path + "/__init__.py", path + ".py"] {
     if g.index.contains(candidate) {
       return Some(candidate)
     }
@@ -51,7 +51,23 @@ fn python_import(
 
 ///|
 fn python_file(g : Graph, node : Node, code : String) -> Unit {
-  let ts = tokenize(code, hash_comments=true)
+  // Join escaped physical lines without changing declaration line numbers.
+  let raw = tokenize(code, hash_comments=true)
+  let ts : Array[Token] = []
+  let mut joined = 0
+  let mut logical = 0
+  for i, t in raw {
+    if t.line != joined {
+      logical = t.line
+    }
+    if at(raw, i) == "\\" &&
+      raw.get(i + 1) is Some(next) &&
+      next.line == t.line + 1 {
+      joined = next.line
+      continue
+    }
+    ts.push({ ..t, line: logical, })
+  }
   let mut i = 0
   while i < ts.length() {
     let keyword = at(ts, i)

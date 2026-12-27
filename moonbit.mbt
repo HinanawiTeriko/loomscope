@@ -37,6 +37,9 @@ fn moon_source(node : Node, code : String) -> Unit {
           }
           j += 1
         }
+        if !identifier(at(ts, j)) {
+          continue
+        }
         let name = if at(ts, j + 1) == ":" && at(ts, j + 2) == ":" {
           at(ts, j) + "::" + at(ts, j + 3)
         } else {

@@ -18,7 +18,13 @@ fn attribute(ts : Array[Token], key : String) -> String {
 }
 
 ///|
-fn godot_resource(g : Graph, node : Node, code : String, root : String) -> Unit {
+fn godot_resource(
+  g : Graph,
+  node : Node,
+  code : String,
+  root : String,
+  uids : Map[String, String],
+) -> Unit {
   let refs : Map[String, (String, Int)] = Map([])
   let used : Map[String, Bool] = Map([])
   let mut num = 0
@@ -31,7 +37,12 @@ fn godot_resource(g : Graph, node : Node, code : String, root : String) -> Unit 
     let ts = tokenize(line.to_owned())
     if line.has_prefix("run/main_scene") {
       if literal(ts, 4) is Some(path) {
-        g.connect(node, godot_path(node, path, root), "主场景", num)
+        g.connect(
+          node,
+          uids.get_or_default(path, godot_path(node, path, root)),
+          "主场景",
+          num,
+        )
       }
     } else if line.has_prefix("config/name") {
       if literal(ts, 4) is Some(name) {
@@ -39,8 +50,17 @@ fn godot_resource(g : Graph, node : Node, code : String, root : String) -> Unit 
       }
     } else if line.has_prefix("[ext_resource") {
       let spec = attribute(ts, "path")
-      if !spec.is_empty() {
-        refs[attribute(ts, "id")] = (godot_path(node, spec, root), num)
+      let uid = attribute(ts, "uid")
+      let path = uids.get_or_default(
+        uid,
+        if spec == "" {
+          uid
+        } else {
+          godot_path(node, spec, root)
+        },
+      )
+      if !path.is_empty() {
+        refs[attribute(ts, "id")] = (path, num)
       }
     } else if line.has_prefix("[node ") {
       let parent = attribute(ts, "parent")
@@ -138,7 +158,7 @@ fn godot_script(
 ///|
 pub fn analyze_godot(files : Map[String, String]) -> Graph {
   let g = Graph::new()
-  let classes : Map[String, String] = Map([])
+  let projects : Map[String, GodotIndex] = Map([])
   for path, code in files {
     let (kind, lang) = match extension(path) {
       "godot" =>
@@ -154,25 +174,57 @@ pub fn analyze_godot(files : Map[String, String]) -> Graph {
       _ => continue
     }
     g.add(path, kind, lang, code)
-    if kind == "script" {
+  }
+  for node in g.nodes {
+    let path = node.path
+    let code = files[path]
+    let root = godot_root(g, path)
+    let index = projects.get_or_init(root, fn() {
+      { classes: Map([]), uids: Map([]), }
+    })
+    if node.kind == "scene" || node.kind == "resource" {
+      for row in code.split("\n") {
+        if row.trim().has_prefix("[gd_") {
+          let uid = attribute(tokenize(row.to_owned()), "uid")
+          if uid != "" {
+            index.uids[uid] = path
+          }
+          break
+        }
+      }
+    }
+    if node.kind == "script" {
       let ts = script_tokens(g.nodes[g.index[path]], code)
       for i, _ in ts {
         if ["class", "class_name"].contains(at(ts, i)) && at(ts, i + 1) != "" {
-          classes[at(ts, i + 1)] = path
+          index.classes[at(ts, i + 1)] = path
         }
       }
     }
   }
   for node in g.nodes {
-    let mut root = dirname(node.path)
-    while !root.is_empty() && !g.index.contains(root + "/project.godot") {
-      root = dirname(root)
-    }
+    let root = godot_root(g, node.path)
+    let index = projects[root]
     if node.kind == "script" {
-      godot_script(g, node, files[node.path], root, classes)
+      godot_script(g, node, files[node.path], root, index.classes)
     } else {
-      godot_resource(g, node, files[node.path], root)
+      godot_resource(g, node, files[node.path], root, index.uids)
     }
   }
   g
+}
+
+///|
+priv struct GodotIndex {
+  classes : Map[String, String]
+  uids : Map[String, String]
+}
+
+///|
+fn godot_root(g : Graph, path : String) -> String {
+  let mut root = dirname(path)
+  while !root.is_empty() && !g.index.contains(root + "/project.godot") {
+    root = dirname(root)
+  }
+  root
 }

@@ -114,3 +114,9 @@ fn extension(path : String) -> String {
     None => ""
   }
 }
+
+///|
+fn identifier(s : String) -> Bool {
+  guard s.get_char(0) is Some(c) else { return false }
+  c.is_ascii_alphabetic() || c == '_' || c == '$' || !c.is_ascii()
+}
