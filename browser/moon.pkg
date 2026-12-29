@@ -1,5 +1,6 @@
 import {
   "HinanawiTeriko/loomscope",
+  "moonbitlang/core/json",
 }
 
 pkgtype(kind: "foreign_library")

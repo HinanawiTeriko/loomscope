@@ -36,6 +36,8 @@ fn main {
 
 `analyze_files` 接受项目类型和相对路径到源码的映射。可选类型为 `web`、`java`、`python`、`moonbit`、`go`、`rust`、`cpp`、`godot`。它会统一 Windows 路径分隔符，忽略不匹配的文件。未知类型或归一化后的路径冲突返回 `None`。边的起点和终点均为节点数组的下标。
 
+`recommend(paths[:])` 按下文的工程标记和文件数量推荐类型。分析完成后调用 `let net = graph.network()` 创建可复用的邻接索引。用 `net.shortest_path(from_id, to_id)` 查找包含起点和终点的最短依赖路径，无法到达时返回空数组。用 `net.visible(root, false, ["test"])` 查找从起点可达的非测试节点，将第二个参数设为 `true` 可反向查询。隐藏的节点仍参与路径计算。
+
 ## 本机启动
 
 从 [GitHub 仓库](https://github.com/HinanawiTeriko/loomscope) 获取完整应用。进入仓库根目录后，可执行 `moon run cmd/demo --target native` 运行上述示例，也可按下面的步骤启动网页版。

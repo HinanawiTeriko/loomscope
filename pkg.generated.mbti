@@ -59,7 +59,13 @@ pub struct Graph {
 }
 pub fn Graph::add(Self, String, String, String, String) -> Unit
 pub fn Graph::connect(Self, Node, String, String, Int32) -> Unit
+pub fn Graph::network(Self) -> Network
 pub fn Graph::new() -> Self
+
+type Network
+pub fn Network::new(Array[String], Array[(Int32, Int32)]) -> Self
+pub fn Network::shortest_path(Self, Int32, Int32) -> Array[Int32]
+pub fn Network::visible(Self, Int32, Bool, ArrayView[String]) -> Array[Int32]
 
 #derive(@json.ToJson)
 pub struct Node {
