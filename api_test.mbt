@@ -61,3 +61,28 @@ test "all profiles provide their inspector sections" {
     assert_true(result.contains(title))
   }
 }
+
+///|
+test "recommendations prefer usable root manifests" {
+  assert_eq(
+    @loomscope.recommend(["main.rs", "moon.mod", "project.godot", "Cargo.toml"]),
+    "godot",
+  )
+  assert_eq(
+    @loomscope.recommend([
+      "pom.xml", "vendor/A.java", "lib/Cargo.toml", "src/main.rs", "a.py", "b.py",
+    ]),
+    "python",
+  )
+  assert_eq(
+    @loomscope.recommend(["main.rs", "Cargo.toml", "a.py", "b.py"]),
+    "rust",
+  )
+}
+
+///|
+test "recommendations are deterministic under ties and empty folders" {
+  assert_eq(@loomscope.recommend(["src\\foo.py", "Main.java"]), "java")
+  assert_eq(@loomscope.recommend(["Main.java", "src/foo.py"]), "java")
+  assert_eq(@loomscope.recommend([]), "web")
+}

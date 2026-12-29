@@ -60,3 +60,9 @@ pub fn search_index(raw : String) -> @loomscope.SearchIndex {
 pub fn search(index : @loomscope.SearchIndex, text : String) -> String {
   @loomscope.search(index, text)
 }
+
+///|
+#export_name("recommend")
+pub fn recommend(paths : FixedArray[String]) -> String {
+  @loomscope.recommend(paths[:])
+}

@@ -26,6 +26,8 @@ pub fn pin(Simulation, Int32, Double, Double) -> Unit
 
 pub fn profile_for(String) -> String
 
+pub fn recommend(ArrayView[String]) -> String
+
 pub fn release_pin(Simulation, Int32) -> Unit
 
 pub fn resolve(String, String) -> String?
