@@ -6,7 +6,7 @@ Loomscope 把本地项目画成一张可拖动的文件关系图。导入一个�
 
 ## 本机启动
 
-需要 MoonBit 工具链、Python 3 和支持文件夹选择的现代浏览器。已在 MoonBit `0.1.20260915`、Chromium 上验证。构建和浏览无需安装 npm 依赖。
+需要 MoonBit 工具链、Python 3 和支持文件夹选择的现代浏览器。请使用 `moonc 1.0.0-rc3` 或更高版本，可通过 `moon version --all` 核对。构建和浏览无需安装 npm 依赖。
 
 ```sh
 ./scripts/build.sh

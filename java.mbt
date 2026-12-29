@@ -1,5 +1,5 @@
 ///|
-fn java_dotted(ts : Array[Token], start : Int) -> (String, Int) {
+fn java_dotted(ts : Array[Token], start : Int32) -> (String, Int32) {
   let parts = [at(ts, start)]
   let mut pos = start + 1
   while at(ts, pos) == "." &&
@@ -134,7 +134,7 @@ fn java_links(
   ts : Array[Token],
 ) -> Unit {
   // Prefer a specific relationship over a redundant import edge.
-  let links : Map[String, (String, Int)] = Map([])
+  let links : Map[String, (String, Int32)] = Map([])
   let mut relation = "引用"
   let mut angles = 0
   let mut header = false

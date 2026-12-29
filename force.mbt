@@ -10,14 +10,14 @@ priv struct Body {
 }
 
 ///|
-pub struct Simulation {
-  priv bodies : Array[Body]
-  priv links : Array[(Int, Int)]
-  priv xy : FixedArray[Double]
+struct Simulation {
+  bodies : Array[Body]
+  links : Array[(Int32, Int32)]
+  xy : FixedArray[Double]
 }
 
 ///|
-fn decode_links(raw : String) -> Array[(Int, Int)] raise {
+fn decode_links(raw : String) -> Array[(Int32, Int32)] raise {
   @json.from_json(@json.parse(raw))
 }
 
@@ -62,9 +62,9 @@ fn drawing_cost(sim : Simulation) -> Double {
 
 ///|
 fn seed_layout(
-  count : Int,
-  links : Array[(Int, Int)],
-  seed : Int,
+  count : Int32,
+  links : Array[(Int32, Int32)],
+  seed : Int32,
 ) -> Simulation {
   let bodies = Array::makei(count, fn(i) {
     let pos = (i + seed * 7) % count
@@ -82,7 +82,7 @@ fn seed_layout(
 }
 
 ///|
-pub fn layout(count : Int, raw : String) -> Simulation {
+pub fn layout(count : Int32, raw : String) -> Simulation {
   let edges = decode_links(raw) catch { _ => [] }
   let links = edges.filter(fn(pair) {
     let (a, b) = pair
@@ -108,7 +108,7 @@ pub fn layout(count : Int, raw : String) -> Simulation {
 }
 
 ///|
-pub fn pin(sim : Simulation, i : Int, x : Double, y : Double) -> Unit {
+pub fn pin(sim : Simulation, i : Int32, x : Double, y : Double) -> Unit {
   guard sim.bodies.get(i) is Some(p) else { return }
   p.x = x
   p.y = y
@@ -118,7 +118,7 @@ pub fn pin(sim : Simulation, i : Int, x : Double, y : Double) -> Unit {
 }
 
 ///|
-pub fn release_pin(sim : Simulation, i : Int) -> Unit {
+pub fn release_pin(sim : Simulation, i : Int32) -> Unit {
   if sim.bodies.get(i) is Some(p) {
     p.fixed = false
   }
@@ -178,7 +178,11 @@ fn step(sim : Simulation, heat : Double) -> Unit {
 
 ///|
 /// The renderer consumes a reused packed coordinate buffer per frame.
-pub fn tick(sim : Simulation, steps : Int, heat : Double) -> FixedArray[Double] {
+pub fn tick(
+  sim : Simulation,
+  steps : Int32,
+  heat : Double,
+) -> FixedArray[Double] {
   for _ in 0..<steps {
     step(sim, heat)
   }

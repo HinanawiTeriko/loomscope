@@ -1,36 +1,39 @@
 ///|
+#derive(ToJson)
 pub struct Symbol {
   name : String
   role : String
-  line : Int
-} derive(ToJson)
+  line : Int32
+}
 
 ///|
+#derive(ToJson)
 pub struct Node {
   path : String
   label : String
   kind : String
   language : String
-  lines : Int
+  lines : Int32
   symbols : Array[Symbol]
   notes : Array[String]
   external : Array[String]
-} derive(ToJson)
+}
 
 ///|
+#derive(ToJson)
 pub struct Edge {
-  source : Int
-  target : Int
+  source : Int32
+  target : Int32
   kind : String
-  line : Int
-} derive(ToJson)
+  line : Int32
+}
 
 ///|
 pub struct Graph {
   nodes : Array[Node]
   edges : Array[Edge]
-  index : Map[String, Int]
-  seen : Map[(Int, Int, String), Bool]
+  index : Map[String, Int32]
+  seen : Map[(Int32, Int32, String), Bool]
 }
 
 ///|
@@ -73,7 +76,7 @@ pub fn Graph::connect(
   node : Node,
   path : String,
   kind : String,
-  line : Int,
+  line : Int32,
 ) -> Unit {
   let source = self.index[node.path]
   guard self.index.get(path) is Some(target) else {
@@ -124,7 +127,7 @@ pub fn Node::symbol(
   self : Node,
   name : String,
   role : String,
-  line : Int,
+  line : Int32,
 ) -> Unit {
   if !name.is_empty() {
     self.symbols.push({ name, role, line, })

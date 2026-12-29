@@ -14,7 +14,7 @@ fn python_import(
   node : Node,
   spec : String,
   imported : String,
-  line : Int,
+  line : Int32,
 ) -> Unit {
   let rel = spec.has_prefix(".")
   let rest = spec.trim_start(chars=".")

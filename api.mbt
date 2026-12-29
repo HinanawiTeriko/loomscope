@@ -102,9 +102,9 @@ pub fn analyze(profile : String, raw : String) -> String {
     _ => return "{\"error\":\"未知的项目类型\"}"
   }
   let result : Json = {
-    "nodes": g.nodes.to_json(),
-    "edges": g.edges.to_json(),
-    "sections": g.nodes.map(node => sections(profile, node)).to_json(),
+    "nodes": @json.to_json(g.nodes),
+    "edges": @json.to_json(g.edges),
+    "sections": @json.to_json(g.nodes.map(node => sections(profile, node))),
   }
   result.stringify()
 }

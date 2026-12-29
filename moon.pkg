@@ -3,22 +3,3 @@ import {
   "moonbitlang/core/math",
   "moonbitlang/core/cmp",
 }
-
-options(
-  link: {
-    "js": {
-      "exports": [
-        "version",
-        "profile_for",
-        "analyze",
-        "layout",
-        "tick",
-        "pin",
-        "release_pin",
-        "search_index",
-        "search",
-      ],
-      "format": "esm",
-    },
-  },
-)

@@ -28,7 +28,7 @@ fn godot_resource(
   root : String,
   uids : Map[String, String],
 ) -> Unit {
-  let refs : Map[String, (String, Int)] = Map([])
+  let refs : Map[String, (String, Int32)] = Map([])
   let used : Map[String, Bool] = Map([])
   let mut num = 0
   for row in code.split("\n") {

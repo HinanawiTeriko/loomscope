@@ -33,7 +33,7 @@ fn go_root(modules : Map[String, String], dir : String) -> String? {
 ///|
 fn go_declarations(
   ts : Array[Token],
-) -> (String, Array[Symbol], Array[(String, Int)]) {
+) -> (String, Array[Symbol], Array[(String, Int32)]) {
   let mut pkg = ""
   let symbols : Array[Symbol] = []
   let imports = []
@@ -107,7 +107,7 @@ fn analyze_go(files : Map[String, String]) -> Graph {
   let modules : Map[String, String] = Map([])
   let packages : Map[String, Array[String]] = Map([])
   let declarations : Map[(String, String, String), String] = Map([])
-  let imports : Map[String, Array[(String, Int)]] = Map([])
+  let imports : Map[String, Array[(String, Int32)]] = Map([])
   for path, code in files {
     if basename(path) == "go.mod" {
       modules[dirname(path)] = go_module(code)

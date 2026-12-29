@@ -8,8 +8,8 @@ priv struct SearchEntry {
 ///|
 /// Normalize once, not per keystroke. Each entry has the same numeric
 /// position as its node in the dependency graph.
-pub struct SearchIndex {
-  priv entries : Array[SearchEntry]
+struct SearchIndex {
+  entries : Array[SearchEntry]
 }
 
 ///|
@@ -31,7 +31,7 @@ pub fn search_index(raw : String) -> SearchIndex {
 ///|
 /// Exact matches beat prefixes. Match full paths last, so folders
 /// containing the query cannot crowd out a declaration or file name.
-fn search_rank(entry : SearchEntry, query : String) -> (Int, Int) {
+fn search_rank(entry : SearchEntry, query : String) -> (Int32, Int32) {
   if query == "" || entry.label == query {
     return (0, -1)
   }
@@ -75,5 +75,5 @@ pub fn search(index : SearchIndex, text : String) -> String {
     }
   }
   found.sort()
-  found.map(hit => (hit.1, hit.2)).to_json().stringify()
+  @json.to_json(found.map(hit => (hit.1, hit.2))).stringify()
 }

@@ -34,7 +34,12 @@ fn rust_root(g : Graph, path : String) -> String {
 ///|
 /// Resolve the longest local module prefix. A trailing item name is
 /// normally a function or a type, not a file.
-fn rust_use(g : Graph, node : Node, parts : Array[String], line : Int) -> Unit {
+fn rust_use(
+  g : Graph,
+  node : Node,
+  parts : Array[String],
+  line : Int32,
+) -> Unit {
   if parts.is_empty() {
     return
   }
@@ -99,9 +104,14 @@ fn rust_use(g : Graph, node : Node, parts : Array[String], line : Int) -> Unit {
 
 ///|
 /// Flatten grouped use trees while retaining the current path prefix.
-fn rust_imports(g : Graph, node : Node, ts : Array[Token], start : Int) -> Int {
+fn rust_imports(
+  g : Graph,
+  node : Node,
+  ts : Array[Token],
+  start : Int32,
+) -> Int32 {
   let parts : Array[String] = []
-  let levels : Array[Int] = []
+  let levels : Array[Int32] = []
   let mut i = start
   while i < ts.length() {
     let word = at(ts, i)

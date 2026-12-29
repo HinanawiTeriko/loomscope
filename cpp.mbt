@@ -6,7 +6,7 @@ fn cpp_include(
   node : Node,
   spec : String,
   quoted : Bool,
-  line : Int,
+  line : Int32,
 ) -> Unit {
   let mut dir = dirname(node.path)
   let roots = if quoted { [dir] } else { [] }
@@ -30,7 +30,7 @@ fn cpp_include(
 }
 
 ///|
-fn cpp_directive(g : Graph, node : Node, ts : Array[Token], i : Int) -> Int {
+fn cpp_directive(g : Graph, node : Node, ts : Array[Token], i : Int32) -> Int32 {
   let line = ts[i].line
   let mut end = i + 1
   while end < ts.length() && ts[end].line == line {
@@ -62,7 +62,7 @@ fn cpp_directive(g : Graph, node : Node, ts : Array[Token], i : Int) -> Int {
 ///|
 /// Require a declaration-like prefix and a body or prototype terminator.
 /// Reject calls in initializers, return expressions and control flow.
-fn cpp_function(ts : Array[Token], i : Int) -> Bool {
+fn cpp_function(ts : Array[Token], i : Int32) -> Bool {
   if at(ts, i + 1) != "(" || !identifier(at(ts, i)) {
     return false
   }

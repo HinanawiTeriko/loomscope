@@ -1,7 +1,7 @@
 ///|
 priv struct Token {
   value : String
-  line : Int
+  line : Int32
   quoted : Bool
 }
 
@@ -10,15 +10,15 @@ priv struct Token {
 /// strings cannot silently become dependency statements.
 fn tokenize(
   source : String,
-  hash_comments? : Bool = false,
-  java? : Bool = false,
-  rust? : Bool = false,
+  hash_comments~ : Bool = false,
+  java~ : Bool = false,
+  rust~ : Bool = false,
 ) -> Array[Token] {
   let chars = source.iter().to_array()
   let tokens = []
   let mut i = 0
   let mut line = 1
-  fn peek(n : Int) -> Char {
+  fn peek(n : Int32) -> Char {
     chars.get(i + n).unwrap_or('\u0000')
   }
   fn word(c : Char) -> Bool {
@@ -133,7 +133,7 @@ fn tokenize(
 }
 
 ///|
-fn at(ts : Array[Token], i : Int) -> String {
+fn at(ts : Array[Token], i : Int32) -> String {
   match ts.get(i) {
     Some({ value, quoted: false, .. }) => value
     _ => ""
@@ -141,7 +141,7 @@ fn at(ts : Array[Token], i : Int) -> String {
 }
 
 ///|
-fn literal(ts : Array[Token], i : Int) -> String? {
+fn literal(ts : Array[Token], i : Int32) -> String? {
   match ts.get(i) {
     Some({ value, quoted: true, .. }) => Some(value)
     _ => None
