@@ -1,0 +1,24 @@
+// Generated file, DON'T EDIT IT
+package "HinanawiTeriko/loomscope/examples"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn projects() -> Map[String, Example]
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+pub struct Example {
+  name : String
+  tag : String
+  demo : String
+  files : Map[String, String]
+}
+
+// Type aliases
+
+// Traits

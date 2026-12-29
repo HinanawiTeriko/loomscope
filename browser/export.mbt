@@ -96,3 +96,9 @@ pub fn shortest_path(
 ) -> String {
   @json.to_json(net.shortest_path(source, target)).stringify()
 }
+
+///|
+#export_name("projects")
+pub fn projects() -> String {
+  @json.to_json(@examples.projects()).stringify()
+}

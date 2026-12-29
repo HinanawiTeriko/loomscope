@@ -1,5 +1,6 @@
 import {
   "HinanawiTeriko/loomscope",
+  "HinanawiTeriko/loomscope/examples",
   "moonbitlang/core/json",
 }
 
