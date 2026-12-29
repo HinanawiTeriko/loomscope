@@ -1,0 +1,50 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+      - name: Verify compiler version
+        run: |
+          moon version --all
+          node scripts/compiler.mjs "$(moonc -v)"
+      - run: moon fmt --check
+      - run: moon check --target js --deny-warn
+      - run: moon build --target js --release --deny-warn
+      - run: moon test --target js --release
+      - run: moon test . --target wasm-gc
+      - name: Measure MoonBit coverage
+        if: runner.os == 'Linux'
+        run: |
+          moon test --target js --enable-coverage
+          moon coverage report -f summary | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Test browser and folder imports
+        if: runner.os == 'Linux'
+        run: |
+          npm ci
+          CHROMIUM_EXECUTABLE="$(command -v google-chrome)" npm test

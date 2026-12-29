@@ -1,5 +1,7 @@
 # Loomscope
 
+[![CI](https://github.com/HinanawiTeriko/loomscope/actions/workflows/ci.yml/badge.svg)](https://github.com/HinanawiTeriko/loomscope/actions/workflows/ci.yml)
+
 Loomscope 把本地项目画成一张可拖动的文件关系图。导入一个文件夹，选择项目类型，就能沿着连线查看依赖、查找符号，并跳到声明所在的源码行。
 
 ![Loomscope 展示 TypeScript 项目的依赖关系与 App.tsx 的导出符号](docs/loomscope.png)
