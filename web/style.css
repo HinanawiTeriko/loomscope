@@ -137,3 +137,8 @@ kbd{font:11px system-ui;white-space:nowrap;padding:2px 5px;border:1px solid var(
  #tools{gap:0}
  #tools button{width:29px}
 }
+.route-target{width:100%;margin-top:12px;padding:7px;border:1px solid #dddfea;border-radius:7px;background:white;font-size:12px}
+.route:not(:empty){margin-top:8px;max-height:155px;overflow:auto;font-size:12px;line-height:1.8}
+.route button{color:var(--accent);overflow-wrap:anywhere;text-align:left}
+.route button:hover{text-decoration:underline}
+#filters [aria-pressed=true]{background:#f2efff}

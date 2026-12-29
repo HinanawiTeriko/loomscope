@@ -1,4 +1,4 @@
-import { layout, tick, pin, release_pin } from "./engine.js"
+import { network, visible, layout, tick, pin, release_pin } from "./engine.js"
 import { $, icon, el } from "./icons.js"
 
 export const kinds = {
@@ -39,6 +39,9 @@ export class GraphView {
       x: 0, y: 0, pinned: false,
     }))
     this.edges = edges
+    this.scope = null
+    this.linksJSON = JSON.stringify(edges.map(e => [e.source, e.target]))
+    this.network = network(nodes.map(n => n.kind), this.linksJSON)
     for (const e of edges) {
       this.nodes[e.source].links.add(e.target)
       this.nodes[e.target].links.add(e.source)
@@ -64,11 +67,16 @@ export class GraphView {
   }
 
   filter() {
-    for (const n of this.nodes) n.hidden = this.hidden.has(n.kind)
-    $("filter").classList.toggle("active", this.hidden.size > 0)
+    const ids = new Set(JSON.parse(visible(this.network, this.scope?.root ?? -1,
+      this.scope?.reverse ?? false, [...this.hidden])))
+    for (const n of this.nodes) n.hidden = !ids.has(n.id)
+    $("filter").title = this.scope
+      ? this.nodes[this.scope.root].path + (this.scope.reverse ? " 的引用方" : " 的依赖")
+      : "筛选节点"
+    $("filter").classList.toggle("active", this.hidden.size > 0 || !!this.scope)
     $("filter").disabled = !this.nodes.length
     $("clearFilters").hidden = !this.nodes.length || this.nodes.some(n => !n.hidden)
-    $("clearFilters").onclick = () => { this.hidden.clear(); this.filter() }
+    $("clearFilters").onclick = () => { this.scope = null; this.hidden.clear(); this.filter() }
     this.fit()
   }
 
@@ -97,7 +105,7 @@ export class GraphView {
     cancelAnimationFrame(this.frame)
     for (const n of this.nodes) n.pinned = false
     this.onPin?.()
-    this.sim = layout(this.nodes.length, JSON.stringify(this.edges.map(e => [e.source, e.target])))
+    this.sim = layout(this.nodes.length, this.linksJSON)
     this.heat = 1
     this.step(this.nodes.length > 200 ? 10 : 110)
     this.fit()
@@ -166,6 +174,7 @@ export class GraphView {
     const n = this.nodes[id]
     if (!n) return
     if (n.hidden) {
+      this.scope = null
       this.hidden.delete(n.kind)
       this.filter()
     }

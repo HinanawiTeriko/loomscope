@@ -44,11 +44,24 @@ export function setupSearch(view) {
     filters.replaceChildren()
     const reset = el("button", "show-more", "全部显示")
     reset.onclick = () => {
+      view.scope = null
       view.hidden.clear()
       view.filter()
       close()
     }
     filters.append(reset)
+    for (const reverse of [false, true]) {
+      const button = el("button", "show-more", reverse ? "仅看引用方" : "仅看依赖")
+      button.title = view.nodes[view.selected].path
+      button.setAttribute("aria-pressed", String(view.scope?.reverse === reverse && view.scope.root === view.selected))
+      button.onclick = () => {
+        view.scope = { root: view.selected, reverse }
+        view.hidden.delete(view.nodes[view.selected].kind)
+        view.filter()
+        close()
+      }
+      filters.append(button)
+    }
     for (const [key, [label, color]] of Object.entries(kinds)) {
       const count = view.nodes.filter(n => n.kind === key).length
       if (!count) continue

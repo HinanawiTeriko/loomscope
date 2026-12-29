@@ -1,3 +1,4 @@
+import { shortest_path } from "./engine.js"
 import { $, el, icon } from "./icons.js"
 import { kinds } from "./graph.js"
 
@@ -122,6 +123,29 @@ export class Inspector {
     }
     top.append(title, path, tags, stats)
     details.append(top)
+    if (view.nodes.length > 1) {
+      const target = el("select", "route-target")
+      target.setAttribute("aria-label", "最短依赖路径")
+      target.add(new Option("查找到其他文件的最短依赖路径", ""))
+      for (const other of view.nodes) {
+        if (other.id !== id) target.add(new Option(other.path, other.id))
+      }
+      const route = el("div", "route")
+      route.setAttribute("aria-live", "polite")
+      target.onchange = () => {
+        route.replaceChildren()
+        if (!target.value) return
+        const ids = JSON.parse(shortest_path(view.network, id, Number(target.value)))
+        if (!ids.length) route.textContent = "没有通往该文件的依赖路径"
+        for (const step of ids) {
+          const link = el("button", "", view.nodes[step].path)
+          link.onclick = () => view.navigate(step)
+          if (route.childNodes.length) route.append(" → ")
+          route.append(link)
+        }
+      }
+      top.append(target, route)
+    }
     const sections = this.sections[id]
     showList(sections.notes, n.notes, note => el("p", "note", note))
     showList(sections.symbols, n.symbols, sym => {

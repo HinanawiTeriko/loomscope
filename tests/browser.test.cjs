@@ -241,3 +241,18 @@ test("a mixed folder can switch among C, Go and Rust without retaining old data"
     await rm(root, { recursive: true })
   }
 })
+
+test("trace a transitive dependency and reset a reverse filter on navigation", async () => {
+  const target = page.locator(".route-target")
+  await target.selectOption({ label: "src/main.tsx" })
+  assert.match(await page.innerText(".route"), /没有通往/)
+  await target.selectOption({ label: "src/lib/date.ts" })
+  assert.deepEqual(await page.locator(".route button").allTextContents(),
+    ["src/App.tsx", "src/components/Sidebar.tsx", "src/components/NoteList.tsx", "src/lib/date.ts"])
+  await page.click("#filter")
+  await page.getByText("仅看引用方", { exact: true }).click()
+  assert.equal(await page.locator("#filter.active").count(), 1)
+  await page.locator(".route button").last().click()
+  assert.equal(await page.innerText("#details h2"), "date.ts")
+  assert.equal(await page.locator("#filter.active").count(), 0)
+})
