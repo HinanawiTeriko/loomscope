@@ -6,7 +6,39 @@ Loomscope 把本地项目画成一张可拖动的文件关系图。导入一个�
 
 ![Loomscope 展示 TypeScript 项目的依赖关系与 App.tsx 的导出符号](docs/loomscope.png)
 
+## 作为 MoonBit 库使用
+
+在 MoonBit 项目中执行 `moon add HinanawiTeriko/loomscope@0.1.0`，在调用方的 `moon.pkg` 中加入以下配置。
+
+```moonbit
+import {
+  "HinanawiTeriko/loomscope",
+}
+pkgtype(kind: "executable")
+```
+
+将以下代码保存为 `main.mbt`，在该包目录执行 `moon run . --target js`。预期输出为 `main.py -> helper.py`。
+
+```moonbit
+///|
+fn main {
+  let files = { "main.py": "import helper", "helper.py": "def greet(): pass" }
+  guard @loomscope.analyze_files("python", files) is Some(graph) else {
+    abort("invalid project")
+  }
+  for edge in graph.edges {
+    println(
+      "\{graph.nodes[edge.source].path} -> \{graph.nodes[edge.target].path}",
+    )
+  }
+}
+```
+
+`analyze_files` 接受项目类型和相对路径到源码的映射。可选类型为 `web`、`java`、`python`、`moonbit`、`go`、`rust`、`cpp`、`godot`。它会统一 Windows 路径分隔符，忽略不匹配的文件。未知类型或归一化后的路径冲突返回 `None`。边的起点和终点均为节点数组的下标。
+
 ## 本机启动
+
+从 [GitHub 仓库](https://github.com/HinanawiTeriko/loomscope) 获取完整应用。进入仓库根目录后，可执行 `moon run cmd/demo --target native` 运行上述示例，也可按下面的步骤启动网页版。
 
 需要 MoonBit 工具链、Python 3 和支持文件夹选择的现代浏览器。请使用 `moonc 1.0.0-rc3` 或更高版本，可通过 `moon version --all` 核对。构建和浏览无需安装 npm 依赖。
 

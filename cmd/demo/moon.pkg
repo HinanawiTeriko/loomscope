@@ -1,0 +1,5 @@
+import {
+  "HinanawiTeriko/loomscope",
+}
+
+pkgtype(kind: "executable")

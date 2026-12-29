@@ -6,6 +6,10 @@ pub fn version() -> String {
 ///|
 /// One path policy for the file picker and the analysis boundary.
 pub fn profile_for(path : String) -> String {
+  let path = path.replace_all(old="\\", new="/")
+  if path.contains(":") || path.contains("\u0000") {
+    return ""
+  }
   for part in path.split("/") {
     match part {
       ""
@@ -83,13 +87,20 @@ fn decode_files(raw : String) -> Map[String, String] raise {
 }
 
 ///|
-/// The JS host passes only relative paths and UTF-8 text. File contents do
-/// not need to be sent back with the graph.
-pub fn analyze(profile : String, raw : String) -> String {
-  let files = decode_files(raw) catch {
-    _ => return "{\"error\":\"无法解析文件列表\"}"
+/// Analyze relative file paths without mutating the input. Ignore unrelated
+/// files. Return None for unknown profiles or conflicting normalized paths.
+pub fn analyze_files(profile : String, sources : Map[String, String]) -> Graph? {
+  let files : Map[String, String] = Map([])
+  for path, source in sources {
+    if profile_for(path) != profile {
+      continue
+    }
+    let key = path.replace_all(old="\\", new="/")
+    if files.contains(key) {
+      return None
+    }
+    files[key] = source
   }
-  files.retain(fn(path, _) { profile_for(path) == profile })
   let g = match profile {
     "web" => analyze_web(files)
     "go" => analyze_go(files)
@@ -99,7 +110,20 @@ pub fn analyze(profile : String, raw : String) -> String {
     "java" => analyze_java(files)
     "moonbit" => analyze_moonbit(files)
     "godot" => analyze_godot(files)
-    _ => return "{\"error\":\"未知的项目类型\"}"
+    _ => return None
+  }
+  Some(g)
+}
+
+///|
+/// The JS host passes only relative paths and UTF-8 text. File contents do
+/// not need to be sent back with the graph.
+pub fn analyze(profile : String, raw : String) -> String {
+  let files = decode_files(raw) catch {
+    _ => return "{\"error\":\"无法解析文件列表\"}"
+  }
+  guard analyze_files(profile, files) is Some(g) else {
+    return "{\"error\":\"未知的项目类型或重复路径\"}"
   }
   let result : Json = {
     "nodes": @json.to_json(g.nodes),

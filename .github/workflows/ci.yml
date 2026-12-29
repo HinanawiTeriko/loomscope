@@ -38,6 +38,9 @@ jobs:
       - run: moon build --target js --release --deny-warn
       - run: moon test --target js --release
       - run: moon test . --target wasm-gc
+      - name: Run native example
+        if: runner.os == 'Linux'
+        run: test "$(moon run cmd/demo --target native)" = "main.py -> helper.py"
       - name: Measure MoonBit coverage
         if: runner.os == 'Linux'
         run: |
